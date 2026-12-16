@@ -391,6 +391,7 @@ function AccountContent() {
                                       quantity: Number(it.quantity || 1),
                                       image: it.image || '/no-image.png',
                                       variant: it.variant || undefined,
+                                      maxStock: Number(it.maxStock || 50),
                                     });
                                   }
                                   router.push('/checkout');
