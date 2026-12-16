@@ -7,6 +7,14 @@ import { BRAND } from '@/lib/brand';
 import { parseStorePricingValue } from '@/lib/pricing';
 import { CARD_SELECT, toStorefrontCard, type StorefrontCard } from '@/lib/storefront-cards';
 
+const DEFAULT_BANNERS: Record<string, string> = {
+  'campus-bookshop-print': 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=1600&auto=format&fit=crop&q=80',
+  'ktu-tech-hub': 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=1600&auto=format&fit=crop&q=80',
+  'hostel-living-co': 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1600&auto=format&fit=crop&q=80',
+  'ktu-style-glow': 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=1600&auto=format&fit=crop&q=80',
+  'campus-bites-services': 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1600&auto=format&fit=crop&q=80',
+};
+
 export const dynamic = 'force-dynamic';
 
 type Vendor = {
@@ -114,33 +122,33 @@ export default async function StorefrontPage({
   }
 
   const { vendor, products } = loaded;
+  const bannerImage = vendor.banner_url || DEFAULT_BANNERS[vendor.slug] || '/hero-slide-1.jpg';
 
   return (
     <main className="min-h-screen bg-white">
       {/* Store Banner / Header */}
       <section className="relative bg-brand-deep text-white overflow-hidden">
-        {vendor.banner_url && (
-          <img
-            src={vendor.banner_url}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover opacity-25"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-deep via-brand-deep/90 to-brand-forest/80" />
+        <img
+          src={bannerImage}
+          alt={vendor.shop_name}
+          className="absolute inset-0 w-full h-full object-cover object-center scale-105"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-deep/90 via-brand-deep/70 to-brand-deep/45" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-deep/85 via-transparent to-brand-deep/35" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
           <div className="mb-6">
             <Link
               href="/stores"
-              className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] uppercase text-brand-gold hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-bold tracking-[0.2em] uppercase text-white hover:bg-brand-gold hover:border-brand-gold transition-colors"
             >
               <i className="ri-arrow-left-line" /> All Campus Stores
             </Link>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="rounded-3xl bg-brand-deep/55 backdrop-blur-md border border-white/15 p-6 sm:p-8 shadow-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-start sm:items-center gap-5">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-brand-gold text-brand-deep flex items-center justify-center font-black text-2xl sm:text-3xl overflow-hidden flex-shrink-0 shadow-lg">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-brand-gold text-white flex items-center justify-center font-black text-2xl sm:text-3xl overflow-hidden flex-shrink-0 ring-2 ring-white/25 shadow-lg">
                 {vendor.logo_url ? (
                   <img src={vendor.logo_url} alt={vendor.shop_name} className="w-full h-full object-cover" />
                 ) : (
@@ -151,19 +159,20 @@ export default async function StorefrontPage({
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {vendor.faculty && (
-                    <span className="px-3 py-1 rounded-full bg-white/10 text-brand-gold text-[10px] font-black tracking-[0.2em] uppercase">
+                    <span className="px-3 py-1 rounded-full bg-white/15 border border-white/15 text-brand-ivory text-[10px] font-black tracking-[0.2em] uppercase">
                       {vendor.faculty}
                     </span>
                   )}
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/30 text-emerald-100 text-[10px] font-bold uppercase tracking-wider">
+                    <i className="ri-verified-badge-fill text-xs" />
                     Verified Store
                   </span>
                 </div>
-                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-white leading-tight">
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-white leading-tight drop-shadow">
                   {vendor.shop_name}
                 </h1>
                 {vendor.description && (
-                  <p className="text-sm sm:text-base text-white/80 max-w-2xl leading-relaxed">
+                  <p className="text-sm sm:text-base text-white/85 max-w-2xl leading-relaxed">
                     {vendor.description}
                   </p>
                 )}
@@ -171,16 +180,16 @@ export default async function StorefrontPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 flex-shrink-0">
-              <div className="rounded-2xl bg-white/10 border border-white/15 px-5 py-3 text-center">
+              <div className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 px-5 py-3 text-center min-w-[100px]">
                 <p className="text-2xl font-black text-white">{products.length}</p>
-                <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/70">
+                <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/75">
                   Products
                 </p>
               </div>
               {vendor.phone && (
                 <a
                   href={`tel:${vendor.phone}`}
-                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-brand-gold text-brand-deep text-xs font-black tracking-[0.18em] uppercase hover:bg-white transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-4 rounded-2xl bg-brand-gold text-white text-xs font-black tracking-[0.18em] uppercase hover:bg-white hover:text-brand-deep transition-colors shadow-lg"
                 >
                   <i className="ri-phone-line text-sm" />
                   {vendor.phone}

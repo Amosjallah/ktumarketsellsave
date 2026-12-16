@@ -31,8 +31,14 @@ export default async function StoresDirectoryPage() {
 
   return (
     <main className="min-h-screen bg-white">
-      <section className="bg-brand-deep text-white py-14 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <section className="relative bg-brand-deep text-white py-16 sm:py-24 overflow-hidden">
+        <img
+          src="/hero-slide-1.jpg"
+          alt="KTU Campus Stores"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-deep/90 via-brand-deep/75 to-brand-deep/50" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div>
             <p className="text-[10px] font-black tracking-[0.4em] uppercase text-brand-gold mb-3">
               Campus Marketplace
