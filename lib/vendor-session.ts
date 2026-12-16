@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/db/jwt';
-import { query } from '@/lib/db/pool';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 /**
  * Server-side helpers for the vendor area.
  *
- * A vendor signs in with the same JWT sessions as everyone else; the token's
- * `role` is 'vendor'. These helpers resolve the vendor record that belongs to
- * the signed-in user so every vendor route can scope its queries to that shop.
+ * A vendor signs in with Supabase Auth (`role = 'vendor'` in profiles) and has
+ * a row in `public.vendors`. These helpers verify the Supabase access token and
+ * resolve the vendor record that belongs to the signed-in user.
  */
 
 export type VendorStatus = 'pending' | 'approved' | 'suspended' | 'rejected';
@@ -37,31 +36,24 @@ export async function getVendor(request: Request): Promise<VendorSession | null>
 export async function getVendorByToken(token: string | null | undefined): Promise<VendorSession | null> {
   if (!token) return null;
 
-  const claims = await verifyToken(token);
-  if (!claims?.sub || claims.type !== 'access') return null;
+  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !user) return null;
 
-  const { rows } = await query<{
-    id: string;
-    user_id: string;
-    shop_name: string;
-    slug: string;
-    status: VendorStatus;
-    email: string | null;
-  }>(
-    `SELECT id, user_id, shop_name, slug, status::text AS status, email
-       FROM vendors WHERE user_id = $1 LIMIT 1`,
-    [claims.sub]
-  );
-  const row = rows[0];
-  if (!row) return null;
+  const { data: row, error: vendorError } = await supabaseAdmin
+    .from('vendors')
+    .select('id, user_id, shop_name, slug, status, email')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (vendorError || !row) return null;
 
   return {
     userId: row.user_id,
     vendorId: row.id,
     shopName: row.shop_name,
     slug: row.slug,
-    status: row.status,
-    email: row.email || claims.email || '',
+    status: row.status as VendorStatus,
+    email: row.email || user.email || '',
   };
 }
 
@@ -76,7 +68,7 @@ export async function requireVendor(
   if (options.approvedOnly && vendor.status !== 'approved') {
     return {
       error: NextResponse.json(
-        { error: 'Your shop is not approved yet.', status: vendor.status },
+        { error: 'Your shop is currently suspended or not approved.', status: vendor.status },
         { status: 403 }
       ),
     };

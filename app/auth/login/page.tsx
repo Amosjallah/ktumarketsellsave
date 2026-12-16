@@ -54,7 +54,23 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.session) {
-        router.push('/account');
+        document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
+        document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax; Secure`;
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.session.user.id)
+          .maybeSingle();
+
+        const role = profile?.role;
+        if (role === 'admin' || role === 'staff') {
+          router.push('/admin');
+        } else if (role === 'vendor') {
+          router.push('/vendor');
+        } else {
+          router.push('/account');
+        }
         router.refresh();
       }
     } catch (error: any) {

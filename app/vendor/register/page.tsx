@@ -74,9 +74,20 @@ export default function VendorRegisterPage() {
             KTU
           </div>
           <h1 className="text-2xl font-black tracking-tight text-brand-ivory">Open a shop on KTU MARKET</h1>
-          <p className="text-[11px] text-brand-cream/60 mt-2">
-            Sell to students and staff. Your shop goes live once the market admin approves it.
+          <p className="text-[11px] text-brand-cream/70 mt-2">
+            Create your seller account and start uploading &amp; managing your products right away.
           </p>
+          <div className="mt-4 inline-flex rounded-full bg-white/10 p-1 text-xs font-bold">
+            <Link
+              href="/auth/signup"
+              className="px-4 py-1.5 rounded-full text-brand-cream/80 hover:text-white transition-colors"
+            >
+              Register as Buyer
+            </Link>
+            <span className="px-4 py-1.5 rounded-full bg-brand-gold text-brand-deep">
+              Register as Seller
+            </span>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-4">

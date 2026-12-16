@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query } from '@/lib/db/pool';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { requireVendor } from '@/lib/vendor-session';
 
 export const runtime = 'nodejs';
@@ -19,22 +19,27 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
   }
 
-  const owned = await query('SELECT 1 FROM vendor_orders WHERE id = $1 AND vendor_id = $2', [
-    id,
-    auth.vendor.vendorId,
-  ]);
-  if (!owned.rows.length) {
+  const { data: existing } = await supabaseAdmin
+    .from('vendor_orders')
+    .select('id, fulfilled_at')
+    .eq('id', id)
+    .eq('vendor_id', auth.vendor.vendorId)
+    .maybeSingle();
+
+  if (!existing) {
     return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
   }
 
-  await query(
-    `UPDATE vendor_orders
-        SET status = $1::vendor_order_status,
-            fulfilled_at = CASE WHEN $1 IN ('delivered', 'cancelled') THEN COALESCE(fulfilled_at, now()) ELSE fulfilled_at END,
-            updated_at = now()
-      WHERE id = $2`,
-    [status, id]
-  );
+  const updates: Record<string, any> = {
+    status,
+    updated_at: new Date().toISOString(),
+  };
+  if ((status === 'delivered' || status === 'cancelled') && !existing.fulfilled_at) {
+    updates.fulfilled_at = new Date().toISOString();
+  }
+
+  const { error } = await supabaseAdmin.from('vendor_orders').update(updates).eq('id', id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   return NextResponse.json({ ok: true });
 }

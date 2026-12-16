@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import { vendorFetch } from '@/lib/vendor-fetch';
 import { cedis } from '@/lib/admin-fetch';
+import { supabase } from '@/lib/supabase';
 import ProductThumb from '@/components/ProductThumb';
 
 interface ProductRow {
   id: string;
   name: string;
   slug: string;
+  description?: string;
   price: number;
   compare_at_price: number | null;
   quantity: number;
@@ -43,6 +45,7 @@ export default function VendorProductsPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState('');
 
   const load = async () => {
@@ -74,7 +77,7 @@ export default function VendorProductsPage() {
     setForm({
       id: p.id,
       name: p.name,
-      description: '',
+      description: p.description || '',
       price: String(p.price),
       compare_at_price: p.compare_at_price != null ? String(p.compare_at_price) : '',
       quantity: String(p.quantity),
@@ -84,6 +87,36 @@ export default function VendorProductsPage() {
     });
     setFormError('');
     setShowForm(true);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFormError('');
+    setUploadingImage(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/vendor/upload', {
+        method: 'POST',
+        headers,
+        body: fd,
+        credentials: 'include',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || 'Could not upload image.');
+      setForm((prev) => ({ ...prev, image_url: json.url || '' }));
+    } catch (err: any) {
+      setFormError(err?.message || 'Could not upload image.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
   };
 
   const save = async (e: React.FormEvent) => {
@@ -207,9 +240,32 @@ export default function VendorProductsPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-ui-700 mb-1.5">Image URL</label>
-            <input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" className={inputClass} />
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-ui-700">Product Image</label>
+            <div className="flex flex-wrap items-center gap-3">
+              {form.image_url && (
+                <div className="w-16 h-16 rounded-xl overflow-hidden bg-ui-100 border border-ui-200 flex-shrink-0">
+                  <ProductThumb src={form.image_url} sizes="64px" />
+                </div>
+              )}
+              <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-ui-200 bg-ui-50 hover:bg-ui-100 text-xs font-bold text-ui-800 cursor-pointer transition-colors">
+                <i className={uploadingImage ? 'ri-loader-4-line animate-spin' : 'ri-upload-2-line'} />
+                {uploadingImage ? 'Uploading…' : 'Upload photo'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleImageUpload}
+                  disabled={uploadingImage}
+                  className="hidden"
+                />
+              </label>
+              <input
+                value={form.image_url}
+                onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                placeholder="Or paste image URL (https://…)"
+                className={`${inputClass} flex-1 min-w-[200px]`}
+              />
+            </div>
           </div>
 
           <div className="flex gap-3 pt-1">

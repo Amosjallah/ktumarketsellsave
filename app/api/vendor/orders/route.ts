@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query } from '@/lib/db/pool';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 import { requireVendor } from '@/lib/vendor-session';
 
 export const runtime = 'nodejs';
@@ -11,30 +11,64 @@ export async function GET(request: NextRequest) {
   if (auth.error) return auth.error;
   const { vendorId } = auth.vendor;
 
-  const { rows } = await query(
-    `SELECT vo.id, vo.status::text AS status, vo.subtotal::float AS subtotal, vo.item_count,
-            vo.fulfilled_at, vo.created_at,
-            o.id AS order_id, o.order_number, o.email, o.phone,
-            o.payment_status::text AS payment_status,
-            o.shipping_address, o.customer_confirmed_at, o.created_at AS order_created_at,
-            COALESCE((
-              SELECT json_agg(json_build_object(
-                'name', oi.product_name,
-                'variant', oi.variant_name,
-                'quantity', oi.quantity,
-                'unit_price', oi.unit_price,
-                'total_price', oi.total_price
-              ))
-              FROM order_items oi
-              WHERE oi.order_id = vo.order_id AND oi.vendor_id = $1
-            ), '[]'::json) AS items
-       FROM vendor_orders vo
-       JOIN orders o ON o.id = vo.order_id
-      WHERE vo.vendor_id = $1
-      ORDER BY vo.created_at DESC
-      LIMIT 200`,
-    [vendorId]
-  );
+  const { data: vendorOrders, error } = await supabaseAdmin
+    .from('vendor_orders')
+    .select(`
+      id, status, subtotal, item_count, fulfilled_at, created_at, order_id,
+      orders (
+        id, order_number, email, phone, payment_status, shipping_address, customer_confirmed_at, created_at
+      )
+    `)
+    .eq('vendor_id', vendorId)
+    .order('created_at', { ascending: false })
+    .limit(200);
 
-  return NextResponse.json({ orders: rows });
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  const orderIds = (vendorOrders || []).map((vo: any) => vo.order_id).filter(Boolean);
+  const itemsByOrder: Record<string, any[]> = {};
+
+  if (orderIds.length > 0) {
+    const { data: orderItems } = await supabaseAdmin
+      .from('order_items')
+      .select('order_id, product_name, variant_name, quantity, unit_price, total_price')
+      .eq('vendor_id', vendorId)
+      .in('order_id', orderIds);
+
+    for (const item of orderItems || []) {
+      if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
+      itemsByOrder[item.order_id].push({
+        name: item.product_name,
+        variant: item.variant_name,
+        quantity: item.quantity,
+        unit_price: Number(item.unit_price),
+        total_price: Number(item.total_price),
+      });
+    }
+  }
+
+  const orders = (vendorOrders || []).map((vo: any) => {
+    const o = vo.orders || {};
+    return {
+      id: vo.id,
+      status: vo.status,
+      subtotal: Number(vo.subtotal || 0),
+      item_count: Number(vo.item_count || 0),
+      fulfilled_at: vo.fulfilled_at,
+      created_at: vo.created_at,
+      order_id: vo.order_id,
+      order_number: o.order_number || '',
+      email: o.email || '',
+      phone: o.phone || '',
+      payment_status: o.payment_status || 'pending',
+      shipping_address: o.shipping_address || null,
+      customer_confirmed_at: o.customer_confirmed_at || null,
+      order_created_at: o.created_at || vo.created_at,
+      items: itemsByOrder[vo.order_id] || [],
+    };
+  });
+
+  return NextResponse.json({ orders });
 }

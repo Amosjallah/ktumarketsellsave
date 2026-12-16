@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { registerVendor, signInWithPassword } from '@/lib/db/auth-server';
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { slugifyShop } from '@/lib/vendor-session';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -7,38 +8,109 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/vendor/register
- * Creates a vendor login (role 'vendor') and a pending shop record, then signs
- * the new vendor in so they land on their dashboard awaiting approval.
+ * Creates a Supabase Auth user (role 'vendor' in profiles) and an active
+ * vendor shop record so the seller can immediately access /vendor and
+ * upload/manage products.
  */
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  const limit = checkRateLimit(`vendor-register:${ip}`, { maxRequests: 5, windowSeconds: 60 });
+  const limit = checkRateLimit(`vendor-register:${ip}`, { maxRequests: 10, windowSeconds: 60 });
   if (!limit.success) {
     return NextResponse.json({ error: 'Too many attempts. Please try again shortly.' }, { status: 429 });
   }
 
   const body = await request.json().catch(() => ({}));
-  const email = typeof body.email === 'string' ? body.email : '';
+  const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
-  const shopName = typeof body.shopName === 'string' ? body.shopName : '';
+  const shopName = (typeof body.shopName === 'string' ? body.shopName : '').trim();
+  const phone = typeof body.phone === 'string' ? body.phone.trim() || null : null;
+  const faculty = typeof body.faculty === 'string' ? body.faculty.trim() || null : null;
+  const description = typeof body.description === 'string' ? body.description.trim() || null : null;
 
-  const result = await registerVendor({
+  if (!email || !password) {
+    return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 });
+  }
+  if (!shopName) {
+    return NextResponse.json({ error: 'Enter a shop name.' }, { status: 400 });
+  }
+  if (password.length < 8) {
+    return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
+  }
+
+  // Create Supabase Auth user (auto-confirmed so seller can sign in immediately).
+  const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
     email,
     password,
-    shopName,
-    phone: typeof body.phone === 'string' ? body.phone : undefined,
-    faculty: typeof body.faculty === 'string' ? body.faculty : undefined,
-    description: typeof body.description === 'string' ? body.description : undefined,
+    email_confirm: true,
+    user_metadata: {
+      full_name: shopName,
+      phone: phone || '',
+      account_type: 'vendor',
+    },
   });
 
-  if (result.error) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+  if (createError || !created?.user) {
+    const msg = createError?.message || 'Could not create seller account.';
+    const friendly = /already.*registered|exists/i.test(msg)
+      ? 'An account with this email already exists. Please sign in instead.'
+      : msg;
+    return NextResponse.json({ error: friendly }, { status: 400 });
   }
 
-  // Sign the vendor straight in so they can see their pending dashboard.
-  const session = await signInWithPassword(email, password);
-  if ('error' in session) {
-    return NextResponse.json({ vendorId: result.vendorId, session: null }, { status: 201 });
+  const userId = created.user.id;
+
+  // Ensure profile has role = 'vendor'.
+  const { error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .upsert(
+      {
+        id: userId,
+        email,
+        role: 'vendor',
+        full_name: shopName,
+        phone,
+      },
+      { onConflict: 'id' }
+    );
+
+  if (profileError) {
+    await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
+    return NextResponse.json({ error: profileError.message }, { status: 400 });
   }
-  return NextResponse.json({ vendorId: result.vendorId, session: session.session, user: session.user }, { status: 201 });
+
+  // Build unique shop slug.
+  const base = slugifyShop(shopName);
+  let slug = base;
+  for (let i = 0; i < 20; i++) {
+    const { data: clash } = await supabaseAdmin
+      .from('vendors')
+      .select('id')
+      .eq('slug', slug)
+      .maybeSingle();
+    if (!clash) break;
+    slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  const { data: vendor, error: vendorError } = await supabaseAdmin
+    .from('vendors')
+    .insert({
+      user_id: userId,
+      shop_name: shopName,
+      slug,
+      email,
+      phone,
+      faculty,
+      description,
+      status: 'approved',
+      approved_at: new Date().toISOString(),
+    })
+    .select('id')
+    .single();
+
+  if (vendorError || !vendor) {
+    await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
+    return NextResponse.json({ error: vendorError?.message || 'Could not create shop.' }, { status: 400 });
+  }
+
+  return NextResponse.json({ vendorId: vendor.id, userId }, { status: 201 });
 }

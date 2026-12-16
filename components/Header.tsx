@@ -244,6 +244,24 @@ export default function Header() {
               {/* ── RIGHT: actions ── */}
               <div className="flex items-center justify-end gap-2">
 
+                {/* Seller registration / portal CTA */}
+                <Link
+                  href={user?.user_metadata?.account_type === 'vendor' ? '/vendor' : '/vendor/register'}
+                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full border border-brand-forest/20 bg-brand-cream/60 text-brand-forest text-[10px] font-black tracking-[0.18em] uppercase hover:bg-brand-forest hover:text-brand-ivory transition-all duration-300"
+                >
+                  <i className="ri-store-2-line text-[14px]" />
+                  {user?.user_metadata?.account_type === 'vendor' ? 'My Shop' : 'Sell on KTU'}
+                </Link>
+
+                {!user && (
+                  <Link
+                    href="/auth/signup"
+                    className="hidden xl:inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full border border-brand-gold bg-brand-gold/15 text-brand-forest text-[10px] font-black tracking-[0.18em] uppercase hover:bg-brand-gold hover:text-brand-deep transition-all duration-300"
+                  >
+                    Register
+                  </Link>
+                )}
+
                 {/* WhatsApp CTA */}
                 <a
                   href={whatsappHref()}
@@ -437,7 +455,9 @@ export default function Header() {
                 {[
                   { label: 'Track Order', href: '/order-tracking' },
                   { label: 'Wishlist', href: '/wishlist' },
-                  { label: user ? 'My Account' : 'Login', href: user ? '/account' : '/auth/login' },
+                  { label: 'Sell on KTU', href: '/vendor/register' },
+                  { label: user ? 'My Account' : 'Buyer Register', href: user ? '/account' : '/auth/signup' },
+                  { label: user ? 'Seller Dashboard' : 'Login', href: user ? '/vendor' : '/auth/login' },
                 ].map(({ label, href }) => (
                   <Link
                     key={href}

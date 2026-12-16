@@ -282,6 +282,17 @@ export default function SignupPage() {
 
         <div className="max-w-md w-full mx-auto lg:mx-0">
           <p className="text-[9px] font-black tracking-[0.5em] uppercase text-slate-400 mb-4">Create Account</p>
+          <div className="mb-6 inline-flex rounded-full border border-slate-200 bg-slate-50 p-1 text-xs font-bold">
+            <span className="px-4 py-1.5 rounded-full bg-slate-900 text-white">
+              Register as Buyer
+            </span>
+            <Link
+              href="/vendor/register"
+              className="px-4 py-1.5 rounded-full text-slate-600 hover:text-slate-900 transition-colors"
+            >
+              Register as Seller
+            </Link>
+          </div>
           <h1 className="font-serif text-3xl sm:text-4xl text-slate-900 italic mb-2 leading-tight">
             Start your<br />
             <span className="text-slate-400 font-light">journey</span>
