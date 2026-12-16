@@ -1,14 +1,14 @@
 /** KTU MARKET brand — the university campus marketplace. */
 export const BRAND_COLORS = {
-  forest: '#0C4534',
-  deep: '#093C2D',
-  mid: '#194E3C',
-  cream: '#EEE5D4',
-  ivory: '#FFF2CB',
-  gold: '#DACCA9',
-  champagne: '#E8D2AD',
-  taupe: '#BDBCB8',
-  ink: '#292524',
+  forest: '#0B2D71',
+  deep: '#071E4D',
+  mid: '#143F96',
+  cream: '#F4F7FC',
+  ivory: '#FFF5F0',
+  gold: '#F94E00',
+  champagne: '#FF7A3D',
+  taupe: '#94A3B8',
+  ink: '#0F172A',
   white: '#FCFCFC',
 } as const;
 

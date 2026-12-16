@@ -110,8 +110,8 @@ export default function Home() {
       <section className="relative w-full h-[88vh] md:h-screen overflow-hidden bg-brand-deep">
         <HeroVideo />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-deep/45 via-brand-deep/5 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-deep/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-deep/75 via-brand-deep/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-brand-deep/65 via-transparent to-transparent" />
 
         <div className="absolute inset-0 z-20 flex flex-col justify-end md:justify-center pb-24 md:pb-0 px-6 sm:px-12 md:px-20 lg:px-28 max-w-7xl mx-auto w-full h-full">
           <div className="max-w-xl lg:max-w-2xl">

@@ -7,9 +7,9 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'support@ktumarket.com';
 const EMAIL_FROM = process.env.EMAIL_FROM || 'KTU MARKET <noreply@ktumarket.com>';
 const BRAND = {
     name: 'KTU MARKET',
-    color: '#0C4534',
-    colorLight: '#EEE5D4',
-    colorDark: '#093C2D',
+    color: '#0B2D71',
+    colorLight: '#F4F7FC',
+    colorDark: '#071E4D',
     url: (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, ''),
 };
 
@@ -433,12 +433,12 @@ export async function sendOrderStatusUpdate(order: any, newStatus: string) {
 
     // Status icons/colors
     const statusConfig: Record<string, { icon: string; color: string; bg: string }> = {
-        processing: { icon: '&#9881;', color: '#0C4534', bg: '#EEE5D4' },
-        shipped: { icon: '&#128666;', color: '#0C4534', bg: '#EEE5D4' },
-        delivered: { icon: '&#127881;', color: '#0C4534', bg: '#EEE5D4' },
-        cancelled: { icon: '&#10060;', color: '#4E3521', bg: '#EEE5D4' },
+        processing: { icon: '&#9881;', color: '#0B2D71', bg: '#F4F7FC' },
+        shipped: { icon: '&#128666;', color: '#0B2D71', bg: '#F4F7FC' },
+        delivered: { icon: '&#127881;', color: '#0B2D71', bg: '#F4F7FC' },
+        cancelled: { icon: '&#10060;', color: '#4E3521', bg: '#F4F7FC' },
     };
-    const sc = statusConfig[newStatus] || { icon: '&#128276;', color: '#292524', bg: '#EEE5D4' };
+    const sc = statusConfig[newStatus] || { icon: '&#128276;', color: '#0F172A', bg: '#F4F7FC' };
 
     await sendEmail({
         to: email,
@@ -485,25 +485,25 @@ export async function sendWelcomeMessage(user: { email: string, firstName: strin
   <p style="margin:0;color:#6b7280;font-size:15px;">We're so glad you're here.</p>
 </div>
 
-<p style="color:#292524;font-size:14px;line-height:1.7;margin:16px 0;">Thank you for joining the ${BRAND.name} family. Buy and sell textbooks, electronics, hostel essentials and everyday campus needs &mdash; all in one place.</p>
+<p style="color:#0F172A;font-size:14px;line-height:1.7;margin:16px 0;">Thank you for joining the ${BRAND.name} family. Buy and sell textbooks, electronics, hostel essentials and everyday campus needs &mdash; all in one place.</p>
 
-<div style="background-color:#EEE5D4;border-radius:12px;padding:20px;margin:20px 0;">
+<div style="background-color:#F4F7FC;border-radius:12px;padding:20px;margin:20px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td style="text-align:center;padding:8px;width:33%;">
         <p style="font-size:20px;margin:0 0 4px;">&#128135;</p>
-        <p style="color:#0C4534;font-size:12px;font-weight:600;margin:0;">Buy &amp; Sell</p>
-        <p style="color:#194E3C;font-size:11px;margin:2px 0 0;">Students &amp; staff</p>
+        <p style="color:#0B2D71;font-size:12px;font-weight:600;margin:0;">Buy &amp; Sell</p>
+        <p style="color:#143F96;font-size:11px;margin:2px 0 0;">Students &amp; staff</p>
       </td>
       <td style="text-align:center;padding:8px;width:33%;">
         <p style="font-size:20px;margin:0 0 4px;">&#10024;</p>
-        <p style="color:#0C4534;font-size:12px;font-weight:600;margin:0;">Campus Essentials</p>
-        <p style="color:#194E3C;font-size:11px;margin:2px 0 0;">Everything you need</p>
+        <p style="color:#0B2D71;font-size:12px;font-weight:600;margin:0;">Campus Essentials</p>
+        <p style="color:#143F96;font-size:11px;margin:2px 0 0;">Everything you need</p>
       </td>
       <td style="text-align:center;padding:8px;width:33%;">
         <p style="font-size:20px;margin:0 0 4px;">&#128176;</p>
-        <p style="color:#0C4534;font-size:12px;font-weight:600;margin:0;">Budget Prices</p>
-        <p style="color:#194E3C;font-size:11px;margin:2px 0 0;">No compromise</p>
+        <p style="color:#0B2D71;font-size:12px;font-weight:600;margin:0;">Budget Prices</p>
+        <p style="color:#143F96;font-size:11px;margin:2px 0 0;">No compromise</p>
       </td>
     </tr>
   </table>

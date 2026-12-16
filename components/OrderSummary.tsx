@@ -80,14 +80,14 @@ export default function OrderSummary({
           <li key={`${item.id}-${item.variant || 'novar'}`} className="flex items-center gap-3">
             <ItemThumb item={item} />
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-[0.9375rem] font-medium leading-snug text-[#292524]">
+              <p className="line-clamp-2 text-[0.9375rem] font-medium leading-snug text-[#0F172A]">
                 {item.name}
               </p>
               <p className="mt-0.5 text-[0.8125rem] text-[#5f5b58]">
                 {item.variant ? `${item.variant} · ` : ''}Qty {item.quantity}
               </p>
             </div>
-            <p className="flex-none text-[0.9375rem] font-semibold text-[#292524]">
+            <p className="flex-none text-[0.9375rem] font-semibold text-[#0F172A]">
               {formatGhs(item.price * item.quantity)}
             </p>
           </li>
@@ -97,24 +97,24 @@ export default function OrderSummary({
       <dl className="mt-5 space-y-2.5 border-t border-[#e6dfcf] pt-5 text-[0.9375rem]">
         <div className="flex justify-between gap-4">
           <dt className="text-[#5f5b58]">Subtotal</dt>
-          <dd className="font-medium text-[#292524]">{formatGhs(subtotal)}</dd>
+          <dd className="font-medium text-[#0F172A]">{formatGhs(subtotal)}</dd>
         </div>
         {discount > 0 && (
           <div className="flex justify-between gap-4">
             <dt className="text-[#5f5b58]">Discount{couponCode ? ` (${couponCode})` : ''}</dt>
-            <dd className="font-medium text-[#0c4534]">−{formatGhs(discount)}</dd>
+            <dd className="font-medium text-[#0B2D71]">−{formatGhs(discount)}</dd>
           </div>
         )}
         <div className="flex justify-between gap-4">
           <dt className="text-[#5f5b58]">Delivery</dt>
-          <dd className="text-right font-medium text-[#292524]">{deliveryLabel}</dd>
+          <dd className="text-right font-medium text-[#0F172A]">{deliveryLabel}</dd>
         </div>
       </dl>
 
       <div className="mt-5 border-t border-[#e6dfcf] pt-5">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="text-base font-semibold text-[#292524]">Total</span>
-          <span className="text-2xl font-bold text-[#0c4534]">{formatGhs(total)}</span>
+          <span className="text-base font-semibold text-[#0F172A]">Total</span>
+          <span className="text-2xl font-bold text-[#0B2D71]">{formatGhs(total)}</span>
         </div>
         {deliveryQuotedLater && (
           <p className="mt-1.5 text-right text-[0.8125rem] text-[#5f5b58]">
@@ -126,12 +126,12 @@ export default function OrderSummary({
       {showDeposit && (
         <dl className="mt-5 space-y-2 border-t border-[#e6dfcf] pt-5 text-[0.9375rem]">
           <div className="flex justify-between gap-4">
-            <dt className="font-semibold text-[#292524]">You pay today</dt>
-            <dd className="font-bold text-[#0c4534]">{formatGhs(dueNow!)}</dd>
+            <dt className="font-semibold text-[#0F172A]">You pay today</dt>
+            <dd className="font-bold text-[#0B2D71]">{formatGhs(dueNow!)}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-[#5f5b58]">Balance later</dt>
-            <dd className="font-medium text-[#292524]">{formatGhs(balanceDue!)}</dd>
+            <dd className="font-medium text-[#0F172A]">{formatGhs(balanceDue!)}</dd>
           </div>
         </dl>
       )}

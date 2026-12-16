@@ -1898,7 +1898,7 @@ INSERT INTO public.site_settings (key, value, category) VALUES
   ('site_identity', '{"site_name":"KTU MARKET","site_tagline":"Your campus marketplace","site_logo":"/logo.png"}'::jsonb, 'general'),
   ('contact_info', '{"email":"","phone":"","address":""}'::jsonb, 'contact'),
   ('social_links', '{"facebook":"","instagram":"","twitter":"","tiktok":"","snapchat":"","youtube":""}'::jsonb, 'social'),
-  ('branding_colors', '{"primary_color":"#0C4534","secondary_color":"#EEE5D4"}'::jsonb, 'branding'),
+  ('branding_colors', '{"primary_color":"#0B2D71","secondary_color":"#F4F7FC"}'::jsonb, 'branding'),
   ('affiliate', jsonb_build_object(
     'enabled', true,
     'default_commission_pct', 10,

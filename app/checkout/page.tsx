@@ -121,9 +121,9 @@ function Option({
       <span className="co-radio" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="text-base font-semibold text-[#292524]">{title}</span>
+          <span className="text-base font-semibold text-[#0F172A]">{title}</span>
           {aside && (
-            <span className="co-tabular flex-none text-[0.9375rem] font-semibold text-[#0c4534]">
+            <span className="co-tabular flex-none text-[0.9375rem] font-semibold text-[#0B2D71]">
               {aside}
             </span>
           )}
@@ -693,10 +693,10 @@ export default function CheckoutPage() {
     return (
       <main className="co min-h-screen bg-white">
         <div className="mx-auto flex max-w-md flex-col items-center px-4 py-20 text-center">
-          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#f7f3e9] text-[#0c4534]">
+          <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#f7f3e9] text-[#0B2D71]">
             <i className="ri-shopping-bag-3-line text-2xl" aria-hidden="true" />
           </div>
-          <h1 className="font-serif text-3xl italic text-[#292524]">Your cart is empty</h1>
+          <h1 className="font-serif text-3xl italic text-[#0F172A]">Your cart is empty</h1>
           <p className="mt-3 text-[0.9375rem] leading-relaxed text-[#5f5b58]">
             Add something to your cart and come back here to pay.
           </p>
@@ -742,7 +742,7 @@ export default function CheckoutPage() {
           Back to cart
         </Link>
 
-        <h1 className="mt-2 font-serif text-3xl italic text-[#292524] sm:text-4xl">Checkout</h1>
+        <h1 className="mt-2 font-serif text-3xl italic text-[#0F172A] sm:text-4xl">Checkout</h1>
         <p className="mt-2 text-[0.9375rem] text-[#5f5b58]">
           {user ? (
             <>Signed in as {user.email}</>
@@ -763,13 +763,13 @@ export default function CheckoutPage() {
             onClick={() => setSummaryOpen((open) => !open)}
             aria-expanded={summaryOpen}
             aria-controls="co-summary-panel"
-            className="flex min-h-[56px] w-full touch-manipulation select-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0c4534]"
+            className="flex min-h-[56px] w-full touch-manipulation select-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B2D71]"
           >
-            <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#292524]">
+            <span className="flex items-center gap-2 text-[0.9375rem] font-semibold text-[#0F172A]">
               {summaryOpen ? 'Hide' : 'Show'} order ({itemCount} {itemCount === 1 ? 'item' : 'items'})
               <i className="co-chevron ri-arrow-down-s-line text-lg" data-open={summaryOpen} aria-hidden="true" />
             </span>
-            <span className="co-tabular text-base font-bold text-[#0c4534]">{formatGhs(total)}</span>
+            <span className="co-tabular text-base font-bold text-[#0B2D71]">{formatGhs(total)}</span>
           </button>
           <div id="co-summary-panel" className="co-collapse" data-open={summaryOpen} inert={!summaryOpen}>
             <div>
@@ -789,7 +789,7 @@ export default function CheckoutPage() {
           >
             {/* ── How to get the order ─────────────────────── */}
             <section aria-labelledby="co-delivery-heading" className="pt-8 lg:pt-0">
-              <h2 id="co-delivery-heading" className="text-xl font-semibold text-[#292524]">
+              <h2 id="co-delivery-heading" className="text-xl font-semibold text-[#0F172A]">
                 How do you want to get your order?
               </h2>
 
@@ -819,7 +819,7 @@ export default function CheckoutPage() {
 
               {deliveryMethod === 'doorstep' && (
                 <div key="doorstep" className="co-reveal mt-6 space-y-4">
-                  <h3 className="text-base font-semibold text-[#292524]">Where in Accra?</h3>
+                  <h3 className="text-base font-semibold text-[#0F172A]">Where in Accra?</h3>
                   <Field id="co-city" label="Area" error={errors.city}>
                     <select
                       {...control('city')}
@@ -872,7 +872,7 @@ export default function CheckoutPage() {
 
               {deliveryMethod === 'outside-accra' && (
                 <div key="outside-accra" className="co-reveal mt-6 space-y-4">
-                  <h3 className="text-base font-semibold text-[#292524]">Where should we send it?</h3>
+                  <h3 className="text-base font-semibold text-[#0F172A]">Where should we send it?</h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field id="co-region" label="Region" error={errors.region}>
                       <select
@@ -948,7 +948,7 @@ export default function CheckoutPage() {
               {outsideGhana && (
                 <div key="international" className="co-reveal mt-6 space-y-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 className="text-base font-semibold text-[#292524]">Sending outside Ghana</h3>
+                    <h3 className="text-base font-semibold text-[#0F172A]">Sending outside Ghana</h3>
                     <button type="button" className="co-link text-sm" onClick={() => chooseDelivery('pickup')}>
                       I am in Ghana
                     </button>
@@ -1030,7 +1030,7 @@ export default function CheckoutPage() {
 
             {/* ── Contact details ──────────────────────────── */}
             <section aria-labelledby="co-details-heading" className="mt-10 border-t border-[#e6dfcf] pt-8">
-              <h2 id="co-details-heading" className="text-xl font-semibold text-[#292524]">
+              <h2 id="co-details-heading" className="text-xl font-semibold text-[#0F172A]">
                 Your details
               </h2>
 
@@ -1103,14 +1103,14 @@ export default function CheckoutPage() {
 
             {/* ── Payment ──────────────────────────────────── */}
             <section aria-labelledby="co-payment-heading" className="mt-10 border-t border-[#e6dfcf] pt-8">
-              <h2 id="co-payment-heading" className="text-xl font-semibold text-[#292524]">
+              <h2 id="co-payment-heading" className="text-xl font-semibold text-[#0F172A]">
                 Payment
               </h2>
 
               {/* Shown only while the owner has "pay half at checkout" switched on. */}
               {halfPaymentEnabled && (
                 <div className="co-reveal">
-                  <h3 id="co-plan-heading" className="mt-5 text-base font-semibold text-[#292524]">
+                  <h3 id="co-plan-heading" className="mt-5 text-base font-semibold text-[#0F172A]">
                     How much do you want to pay now?
                   </h3>
                   <div role="radiogroup" aria-labelledby="co-plan-heading" className="mt-3 space-y-3">
@@ -1143,7 +1143,7 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              <h3 className={`${halfPaymentEnabled ? 'mt-8' : 'mt-5'} text-base font-semibold text-[#292524]`}>How you pay</h3>
+              <h3 className={`${halfPaymentEnabled ? 'mt-8' : 'mt-5'} text-base font-semibold text-[#0F172A]`}>How you pay</h3>
               <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#5f5b58]">
                 You pay on Zoe Pay&apos;s secure page with Mobile Money (MTN, Telecel or AirtelTigo) or a
                 Visa or Mastercard. Zoe Pay adds its small processing fee there.
@@ -1179,7 +1179,7 @@ export default function CheckoutPage() {
 
           <aside className="hidden lg:block lg:sticky lg:top-28" aria-label="Your order">
             <div className="rounded-2xl border border-[#e6dfcf] bg-[#f7f3e9] p-7">
-              <h2 className="mb-5 text-lg font-semibold text-[#292524]">Your order</h2>
+              <h2 className="mb-5 text-lg font-semibold text-[#0F172A]">Your order</h2>
               {summary}
               {!appliedCoupon && (
                 <p className="mt-5 border-t border-[#e6dfcf] pt-5 text-sm text-[#5f5b58]">

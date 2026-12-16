@@ -630,7 +630,7 @@ img {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0C4534 0%, #093C2D 50%, #194E3C 100%);
+  background: linear-gradient(135deg, #0B2D71 0%, #071E4D 50%, #143F96 100%);
   animation: splashFadeOut 0.5s ease-out 1.5s forwards;
 }
 

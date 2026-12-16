@@ -1,11 +1,11 @@
 /* Checkout controls. Brand colours come from lib/brand.ts. */
 
 .co {
-  --co-forest: #0c4534;
-  --co-deep: #093c2d;
+  --co-forest: #0B2D71;
+  --co-deep: #071E4D;
   --co-tint: #f7f3e9;
-  --co-gold: #dacca9;
-  --co-ink: #292524;
+  --co-gold: #F94E00;
+  --co-ink: #0F172A;
   --co-muted: #5f5b58;
   --co-line: #e6dfcf;
   --co-edge: #cfc8b8;

@@ -1,74 +1,92 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
+
+const SLIDES = [
+  {
+    src: '/hero-slide-1.jpg',
+    alt: 'Koforidua Technical University main administration building',
+  },
+  {
+    src: '/hero-slide-2.jpg',
+    alt: 'Koforidua Technical University Central Classroom Block',
+  },
+  {
+    src: '/hero-slide-3.jpg',
+    alt: 'Green plaid flannel shirt on KTU MARKET',
+  },
+  {
+    src: '/hero-slide-4.jpg',
+    alt: 'Red plaid flannel shirt on KTU MARKET',
+  },
+  {
+    src: '/hero-slide-5.jpg',
+    alt: 'Black designer chunky derby shoes on KTU MARKET',
+  },
+];
 
 export default function HeroVideo() {
-  const ref = useRef<HTMLVideoElement>(null);
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
-
-    const tryPlay = () => {
-      const play = video.play();
-      if (play) play.catch(() => {});
-    };
-
-    tryPlay();
-    video.addEventListener('loadeddata', tryPlay);
-    video.addEventListener('canplay', tryPlay);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') tryPlay();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
-    return () => {
-      video.removeEventListener('loadeddata', tryPlay);
-      video.removeEventListener('canplay', tryPlay);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
   }, []);
+
+  const prev = () => setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length);
+  const next = () => setIndex((i) => (i + 1) % SLIDES.length);
 
   return (
     <>
-      {/* The still picture sits under the video and shows until the first
-          frame is ready. Phones get the 800px copy, wider screens the 1280px. */}
-      <picture>
-        <source media="(min-width: 768px)" srcSet="/hero-poster-1280.webp" type="image/webp" />
-        <source srcSet="/hero-poster-800.webp" type="image/webp" />
+      {SLIDES.map((slide, i) => (
         <img
-          src="/hero_home_poster.jpg"
-          alt=""
-          aria-hidden="true"
-          width={1280}
-          height={720}
-          fetchPriority="high"
+          key={slide.src}
+          src={slide.src}
+          alt={slide.alt}
+          fetchPriority={i === 0 ? 'high' : 'low'}
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ease-in-out ${
+            i === index ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         />
-      </picture>
-      <video
-        ref={ref}
-        className="absolute inset-0 h-full w-full object-cover object-center"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-label="Students shopping on the KTU MARKET campus marketplace"
+      ))}
+
+      {/* Previous / Next slide buttons */}
+      <button
+        type="button"
+        onClick={prev}
+        aria-label="Previous slide"
+        className="hidden sm:grid place-items-center absolute left-4 md:left-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-brand-deep/60 hover:bg-brand-gold text-white border border-white/20 backdrop-blur-sm transition-colors cursor-pointer"
       >
-        {/* Order matters: the browser takes the first source that fits.
-            Wide screens get the 720p file, phones fall through to the 480p one. */}
-        <source media="(min-width: 768px)" src="/hero.mp4" type="video/mp4" />
-        <source src="/hero-480.mp4" type="video/mp4" />
-      </video>
+        <i className="ri-arrow-left-s-line text-xl" />
+      </button>
+      <button
+        type="button"
+        onClick={next}
+        aria-label="Next slide"
+        className="hidden sm:grid place-items-center absolute right-4 md:right-6 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-brand-deep/60 hover:bg-brand-gold text-white border border-white/20 backdrop-blur-sm transition-colors cursor-pointer"
+      >
+        <i className="ri-arrow-right-s-line text-xl" />
+      </button>
+
+      {/* 5-slide indicator dots */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+        {SLIDES.map((slide, i) => (
+          <button
+            key={slide.src}
+            type="button"
+            onClick={() => setIndex(i)}
+            aria-label={`Go to slide ${i + 1}`}
+            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              i === index
+                ? 'w-8 bg-brand-gold'
+                : 'w-2.5 bg-white/55 hover:bg-white'
+            }`}
+          />
+        ))}
+      </div>
     </>
   );
 }
