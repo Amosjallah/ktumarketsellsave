@@ -32,7 +32,8 @@
     "patch-package": "^8.0.1",
     "postcss": "^8.5.5",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vercel": "^50.38.1"
   },
   "name": "hairbudget",
   "private": true,
@@ -40,7 +41,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "postinstall": "patch-package",
+    "postinstall": "node -e \"try{require('child_process').execSync('patch-package',{stdio:'inherit'})}catch{}\"",
     "build": "next build",
     "clean": "node -e \"const fs=require('fs');const path=require('path');const d=path.join(process.cwd(),'.next');if(fs.existsSync(d)){fs.rmSync(d,{recursive:true});console.log('Removed .next');}const c=path.join(process.cwd(),'node_modules','.cache');if(fs.existsSync(c)){fs.rmSync(c,{recursive:true});console.log('Removed node_modules/.cache');}\"",
     "compress-images": "node scripts/compress-images.mjs",
