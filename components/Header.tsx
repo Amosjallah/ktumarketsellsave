@@ -202,7 +202,7 @@ export default function Header() {
           <nav aria-label="Main navigation" className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10">
             <div
               className={`flex items-center justify-between gap-4 transition-all duration-500 lg:grid lg:grid-cols-[1fr_auto_1fr] ${
-                scrolled ? 'h-[70px]' : 'h-[86px]'
+                scrolled ? 'h-[82px]' : 'h-[104px]'
               }`}
             >
 
@@ -210,7 +210,7 @@ export default function Header() {
               <div className="flex items-center min-w-0">
                 <BrandLogo
                   imgClassName={`w-auto transition-all duration-500 hover:opacity-80 ${
-                    scrolled ? 'h-11 md:h-12' : 'h-12 md:h-16'
+                    scrolled ? 'h-14 md:h-16' : 'h-16 md:h-20'
                   }`}
                   priority
                 />
@@ -421,7 +421,7 @@ export default function Header() {
 
           <div className="relative w-full flex flex-col" style={{ animation: 'slideUp 0.35s ease forwards' }}>
             <div className="flex items-center justify-between px-6 pt-6 pb-4">
-              <BrandLogo onDark imgClassName="h-12 w-auto" />
+              <BrandLogo onDark imgClassName="h-16 w-auto" />
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="w-10 h-10 grid place-items-center rounded-full border border-brand-gold/40 text-brand-cream hover:bg-brand-gold hover:text-brand-deep transition-all"

@@ -11,7 +11,7 @@ type BrandLogoProps = {
 export default function BrandLogo({
   href = '/',
   className = '',
-  imgClassName = 'h-12 md:h-14 w-auto',
+  imgClassName = 'h-16 md:h-20 w-auto',
   onDark = false,
   priority = false,
 }: BrandLogoProps) {

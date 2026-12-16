@@ -66,7 +66,7 @@ export default function Footer() {
           <div className="col-span-2 space-y-4">
             <BrandLogo
               onDark
-              imgClassName="h-16 md:h-20 w-auto"
+              imgClassName="h-24 md:h-28 w-auto"
             />
             <p className="text-brand-gold text-sm leading-relaxed max-w-xs">{siteTagline}</p>
             <p className="text-[11px] font-black tracking-[0.35em] uppercase text-brand-gold/80">
