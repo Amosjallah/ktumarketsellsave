@@ -17,6 +17,7 @@ import { BRAND, whatsappHref } from '@/lib/brand';
 
 const NAV_LINKS = [
   { label: 'Shop', href: '/shop' },
+  { label: 'Stores', href: '/stores' },
   { label: 'Categories', href: '/categories' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },

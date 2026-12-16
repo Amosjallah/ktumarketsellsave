@@ -28,6 +28,7 @@ export type StorefrontCard = {
   minVariantPrice?: number;
   colorVariants: ColorVariant[];
   shopName?: string;
+  shopSlug?: string;
 };
 
 /** Turn a product row (with images and variants) into ProductCard props. */
@@ -71,5 +72,6 @@ export function toStorefrontCard(p: any, salesActive: boolean): StorefrontCard {
     minVariantPrice: pricing.minVariantPrice,
     colorVariants,
     shopName: p.vendors?.shop_name || p.vendor || undefined,
+    shopSlug: p.vendors?.slug || undefined,
   };
 }

@@ -31,6 +31,7 @@ interface ProductCardProps {
   minVariantPrice?: number;
   colorVariants?: ColorVariant[];
   shopName?: string;
+  shopSlug?: string;
 }
 
 export default function ProductCard({
@@ -51,6 +52,7 @@ export default function ProductCard({
   minVariantPrice,
   colorVariants = [],
   shopName,
+  shopSlug,
 }: ProductCardProps) {
   const { addToCart } = useCart();
   const { mk } = useAffiliate();
@@ -166,10 +168,20 @@ export default function ProductCard({
         </Link>
 
         {shopName && (
-          <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-mid max-w-full">
-            <i className="ri-store-2-line text-brand-gold text-xs flex-shrink-0" />
-            <span className="truncate">{shopName}</span>
-          </p>
+          shopSlug ? (
+            <Link
+              href={`/store/${shopSlug}`}
+              className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-mid hover:text-brand-forest hover:underline max-w-full w-fit"
+            >
+              <i className="ri-store-2-line text-brand-gold text-xs flex-shrink-0" />
+              <span className="truncate">{shopName}</span>
+            </Link>
+          ) : (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-mid max-w-full">
+              <i className="ri-store-2-line text-brand-gold text-xs flex-shrink-0" />
+              <span className="truncate">{shopName}</span>
+            </p>
+          )
         )}
 
         {reviewCount > 0 && (

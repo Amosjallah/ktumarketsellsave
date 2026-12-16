@@ -69,6 +69,8 @@ function buildProductView(productData: any) {
     images: sortStorefrontMedia(productData.product_images || []).map((img: any) => resolveProductImageUrl(img.url)),
     category: productData.categories?.name || 'Shop',
     categorySlug: productData.categories?.slug || '',
+    shopName: productData.vendors?.shop_name || productData.vendor || '',
+    shopSlug: productData.vendors?.slug || '',
     rating: productData.rating_avg || 0,
     reviewCount: 0,
     stockCount: productData.quantity,
@@ -133,6 +135,7 @@ export default function ProductDetailClient({
               .select(`
                 *,
                 categories(name, slug),
+                vendors(shop_name, slug),
                 product_variants(*),
                 product_images(url, position, alt_text)
               `);
@@ -189,7 +192,7 @@ export default function ProductDetailClient({
             `related:${productData.category_id}:${productData.id}`,
             (() => supabase
               .from('products')
-              .select('*, product_images(url, position), product_variants(id, name, price, quantity)')
+              .select('*, vendors(shop_name, slug), product_images(url, position), product_variants(id, name, price, quantity)')
               .eq('category_id', productData.category_id)
               .neq('id', productData.id)
               .limit(4)) as any,
@@ -216,7 +219,9 @@ export default function ProductDetailClient({
                 maxStock: effectiveStock || 50,
                 moq: p.moq || 1,
                 hasVariants,
-                minVariantPrice
+                minVariantPrice,
+                shopName: p.vendors?.shop_name || p.vendor || undefined,
+                shopSlug: p.vendors?.slug || undefined,
               };
             }));
           }
@@ -504,11 +509,22 @@ export default function ProductDetailClient({
                   {product.name}
                 </h1>
 
-                {(product.vendors?.shop_name || product.vendor) && (
-                  <p className="inline-flex items-center gap-2 text-xs font-bold text-brand-forest bg-brand-cream/70 px-3 py-1.5 rounded-full mb-5">
-                    <i className="ri-store-2-line text-brand-gold text-sm" />
-                    <span>Sold by {product.vendors?.shop_name || product.vendor}</span>
-                  </p>
+                {(product.shopName || product.vendors?.shop_name || product.vendor) && (
+                  product.shopSlug ? (
+                    <Link
+                      href={`/store/${product.shopSlug}`}
+                      className="inline-flex items-center gap-2 text-xs font-bold text-brand-forest bg-brand-cream/70 hover:bg-brand-forest hover:text-white transition-colors px-3.5 py-1.5 rounded-full mb-5"
+                    >
+                      <i className="ri-store-2-line text-brand-gold text-sm" />
+                      <span>Sold by {product.shopName || product.vendors?.shop_name || product.vendor}</span>
+                      <i className="ri-arrow-right-up-line text-xs opacity-75" />
+                    </Link>
+                  ) : (
+                    <p className="inline-flex items-center gap-2 text-xs font-bold text-brand-forest bg-brand-cream/70 px-3.5 py-1.5 rounded-full mb-5">
+                      <i className="ri-store-2-line text-brand-gold text-sm" />
+                      <span>Sold by {product.shopName || product.vendors?.shop_name || product.vendor}</span>
+                    </p>
+                  )
                 )}
 
                 {/* Rating */}
