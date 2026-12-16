@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 const SLIDES = [
   {
     src: '/hero-slide-1.jpg',
-    alt: 'Koforidua Technical University main administration building',
+    alt: 'Students and campus creators on KTU MARKET',
   },
   {
     src: '/hero-slide-2.jpg',
-    alt: 'Koforidua Technical University Central Classroom Block',
+    alt: 'Campus streetwear and jerseys on KTU MARKET',
   },
   {
     src: '/hero-slide-3.jpg',
