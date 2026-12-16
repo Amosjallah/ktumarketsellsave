@@ -1,38 +1,37 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { publicAsset } from '@/lib/assets';
 
 const COLLECTIONS = [
   {
     title: 'Textbooks & Study',
     description: 'Course books, past questions and study guides from students and staff across campus.',
     href: '/shop?search=textbook',
-    thumb: '/hero_collection_wigs.jpg',
-    photo: '/hero_collection_wigs.jpg',
+    thumb: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=800&auto=format&fit=crop&q=80',
+    photo: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=800&auto=format&fit=crop&q=80',
     icon: 'ri-book-open-line',
   },
   {
     title: 'Electronics & Gadgets',
     description: 'Laptops, phones, chargers and accessories — new and fairly used from trusted sellers.',
     href: '/shop?search=electronics',
-    thumb: '/hero_collection_bundles.jpg',
-    photo: '/hero_collection_bundles.jpg',
+    thumb: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80',
+    photo: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80',
     icon: 'ri-smartphone-line',
   },
   {
     title: 'Hostel Essentials',
     description: 'Bedding, fans, cooking and everyday items to make your room feel like home.',
     href: '/shop?search=hostel',
-    thumb: '/hero_collection_braids.jpg',
-    photo: '/hero_collection_braids.jpg',
+    thumb: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&auto=format&fit=crop&q=80',
+    photo: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&auto=format&fit=crop&q=80',
     icon: 'ri-home-4-line',
   },
   {
     title: 'Fashion & More',
     description: 'Thrift, sneakers and everyday style from campus vendors — pickup or delivery.',
     href: '/shop?search=fashion',
-    thumb: '/hero_collection_wholesale.jpg',
-    photo: '/hero_collection_wholesale.jpg',
+    thumb: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop&q=80',
+    photo: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&auto=format&fit=crop&q=80',
     icon: 'ri-t-shirt-line',
   },
 ];
@@ -64,10 +63,10 @@ export default function CollectionCards() {
             >
               <div className="relative w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full overflow-hidden flex-shrink-0 ring-2 ring-brand-cream">
                 <Image
-                  src={publicAsset(item.thumb)}
+                  src={item.thumb}
                   alt=""
                   fill
-                  className="object-cover object-top"
+                  className="object-cover object-center"
                   sizes="72px"
                 />
               </div>
@@ -88,10 +87,10 @@ export default function CollectionCards() {
 
               <div className="relative hidden sm:block w-[38%] max-w-[200px] aspect-[4/5] rounded-[22px] overflow-hidden flex-shrink-0">
                 <Image
-                  src={publicAsset(item.photo)}
+                  src={item.photo}
                   alt={item.title}
                   fill
-                  className="object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                  className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
                   sizes="200px"
                 />
               </div>
