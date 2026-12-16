@@ -1965,6 +1965,24 @@ ON CONFLICT (slug) DO UPDATE SET
   metadata    = EXCLUDED.metadata,
   updated_at  = now();
 
+-- Campus stores (5 approved stores)
+INSERT INTO public.vendors (shop_name, slug, description, email, phone, faculty, status, approved_at)
+VALUES
+  ('Campus Bookshop & Print', 'campus-bookshop-print', 'Course textbooks, past questions, lecture notes, and stationery essentials for KTU students.', 'bookshop@ktumarket.com', '055 100 0001', 'Applied Sciences', 'approved'::vendor_status, now()),
+  ('KTU Tech Hub', 'ktu-tech-hub', 'Calculators, power banks, accessories, and gaming gear for campus life.', 'techhub@ktumarket.com', '055 100 0002', 'Computing & Informatics', 'approved'::vendor_status, now()),
+  ('Hostel & Living Co.', 'hostel-living-co', 'Hostel room essentials, lighting, kettles, bedding, and sports gear.', 'hostelliving@ktumarket.com', '055 100 0003', 'Engineering', 'approved'::vendor_status, now()),
+  ('KTU Style & Glow', 'ktu-style-glow', 'Campus fashion, sneakers, backpacks, skincare, and personal care.', 'styleglow@ktumarket.com', '055 100 0004', 'Business', 'approved'::vendor_status, now()),
+  ('Campus Bites & Services', 'campus-bites-services', 'Hot meals, student provisions, snacks, printing, laundry, and campus services.', 'bites@ktumarket.com', '055 100 0005', 'Arts & Social Sciences', 'approved'::vendor_status, now())
+ON CONFLICT (slug) DO UPDATE SET
+  shop_name   = EXCLUDED.shop_name,
+  description = EXCLUDED.description,
+  email       = EXCLUDED.email,
+  phone       = EXCLUDED.phone,
+  faculty     = EXCLUDED.faculty,
+  status      = 'approved'::vendor_status,
+  approved_at = COALESCE(public.vendors.approved_at, now()),
+  updated_at  = now();
+
 -- Campus products (100 products across 10 categories) + primary images
 WITH seed_products (cat_slug, name, slug, short_desc, description, price, compare_at_price, sku, quantity, featured, deal_of_day, img_url) AS (
   VALUES
@@ -2071,18 +2089,30 @@ WITH seed_products (cat_slug, name, slug, short_desc, description, price, compar
 ),
 upserted_products AS (
   INSERT INTO public.products (
-    category_id, name, slug, short_description, description,
+    category_id, vendor_id, vendor, name, slug, short_description, description,
     price, compare_at_price, sku, quantity, track_quantity,
     status, featured, deal_of_day, moq, rating_avg, review_count
   )
   SELECT
-    c.id, sp.name, sp.slug, sp.short_desc, sp.description,
+    c.id,
+    v.id,
+    v.shop_name,
+    sp.name, sp.slug, sp.short_desc, sp.description,
     sp.price, sp.compare_at_price, sp.sku, sp.quantity, true,
     'active'::product_status, sp.featured, sp.deal_of_day, 1, 4.8, 12
   FROM seed_products sp
   JOIN public.categories c ON c.slug = sp.cat_slug
+  JOIN public.vendors v ON v.slug = CASE
+    WHEN sp.cat_slug IN ('textbooks-notes', 'stationery') THEN 'campus-bookshop-print'
+    WHEN sp.cat_slug IN ('electronics', 'gaming-entertainment') THEN 'ktu-tech-hub'
+    WHEN sp.cat_slug IN ('hostel-room', 'sports-fitness') THEN 'hostel-living-co'
+    WHEN sp.cat_slug IN ('fashion', 'beauty-personal-care') THEN 'ktu-style-glow'
+    ELSE 'campus-bites-services'
+  END
   ON CONFLICT (slug) DO UPDATE SET
     category_id       = EXCLUDED.category_id,
+    vendor_id         = EXCLUDED.vendor_id,
+    vendor            = EXCLUDED.vendor,
     name              = EXCLUDED.name,
     short_description = EXCLUDED.short_description,
     description       = EXCLUDED.description,
@@ -2102,6 +2132,32 @@ JOIN seed_products sp ON sp.slug = up.slug
 WHERE NOT EXISTS (
   SELECT 1 FROM public.product_images pi WHERE pi.product_id = up.id AND pi.position = 0
 );
+
+-- Ensure any other existing active products are also divided equally across the 5 stores
+WITH ranked_stores AS (
+  SELECT id, shop_name, row_number() OVER (ORDER BY slug) - 1 AS store_idx
+  FROM public.vendors
+  WHERE slug IN (
+    'campus-bookshop-print',
+    'ktu-tech-hub',
+    'hostel-living-co',
+    'ktu-style-glow',
+    'campus-bites-services'
+  )
+),
+ranked_products AS (
+  SELECT id, (row_number() OVER (ORDER BY created_at, id) - 1) % 5 AS store_idx
+  FROM public.products
+  WHERE status <> 'archived'::product_status
+    AND vendor_id IS NULL
+)
+UPDATE public.products p
+SET vendor_id  = rs.id,
+    vendor     = rs.shop_name,
+    updated_at = now()
+FROM ranked_products rp
+JOIN ranked_stores rs ON rs.store_idx = rp.store_idx
+WHERE p.id = rp.id;
 
 -- ============================================================================
 -- DONE. The database is ready for the KTU MARKET app.
