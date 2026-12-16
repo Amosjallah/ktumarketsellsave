@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import OrderHistory from './OrderHistory';
 import { supabase } from '@/lib/supabase';
+import { useCart } from '@/context/CartContext';
 
 function AccountContent() {
   const router = useRouter();
@@ -14,11 +15,13 @@ function AccountContent() {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [abandonedCarts, setAbandonedCarts] = useState<any[]>([]);
+  const { addToCart } = useCart();
 
   // Update active tab when URL param changes
   useEffect(() => {
     const tab = searchParams.get('tab');
-    if (tab && ['profile', 'orders', 'security'].includes(tab)) {
+    if (tab && ['profile', 'orders', 'abandoned', 'security'].includes(tab)) {
       setActiveTab(tab);
     }
   }, [searchParams]);
@@ -56,6 +59,12 @@ function AccountContent() {
         email: session.user.email || '',
         phone: session.user.phone || ''
       });
+      fetch('/api/storefront/abandoned-carts', {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      })
+        .then((r) => (r.ok ? r.json() : { carts: [] }))
+        .then((d) => setAbandonedCarts(Array.isArray(d.carts) ? d.carts : []))
+        .catch(() => {});
       setLoading(false);
     }
     checkUser();
@@ -174,6 +183,7 @@ function AccountContent() {
                   {[
                     { id: 'profile', icon: 'ri-user-settings-line', label: 'Profile Settings' },
                     { id: 'orders', icon: 'ri-shopping-bag-3-line', label: 'Order History' },
+                    { id: 'abandoned', icon: 'ri-shopping-cart-2-line', label: 'Abandoned Carts' },
                     { id: 'security', icon: 'ri-shield-keyhole-line', label: 'Security' }
                   ].map(tab => (
                     <button
@@ -198,6 +208,7 @@ function AccountContent() {
                 {[
                   { id: 'profile', icon: 'ri-user-settings-line', label: 'Profile' },
                   { id: 'orders', icon: 'ri-shopping-bag-3-line', label: 'Orders' },
+                  { id: 'abandoned', icon: 'ri-shopping-cart-2-line', label: 'Abandoned Carts' },
                   { id: 'security', icon: 'ri-shield-keyhole-line', label: 'Security' }
                 ].map(tab => (
                   <button
@@ -342,6 +353,67 @@ function AccountContent() {
                 )}
 
                 {activeTab === 'orders' && <OrderHistory />}
+
+                {activeTab === 'abandoned' && (
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Abandoned Carts</h2>
+                    <p className="text-gray-500 mb-6">
+                      Incomplete checkouts you started recently. Resume anytime to complete your order.
+                    </p>
+                    {abandonedCarts.length === 0 ? (
+                      <div className="text-center py-12 border border-dashed border-gray-200 rounded-2xl">
+                        <i className="ri-shopping-cart-2-line text-3xl text-gray-400" />
+                        <p className="text-sm font-semibold text-gray-700 mt-2">No incomplete carts</p>
+                        <p className="text-xs text-gray-500 mt-1">Items left during checkout will appear here.</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {abandonedCarts.map((c) => (
+                          <div key={c.id} className="border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <p className="text-sm font-bold text-gray-900">
+                                  Saved checkout · GH₵{Number(c.subtotal || 0).toFixed(2)}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  Last updated {new Date(c.last_activity_at).toLocaleString()}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  for (const it of c.items || []) {
+                                    addToCart({
+                                      id: it.id,
+                                      slug: it.slug || '',
+                                      name: it.name,
+                                      price: Number(it.price || 0),
+                                      quantity: Number(it.quantity || 1),
+                                      image: it.image || '/no-image.png',
+                                      variant: it.variant || undefined,
+                                    });
+                                  }
+                                  router.push('/checkout');
+                                }}
+                                className="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold hover:bg-blue-800 transition-colors cursor-pointer"
+                              >
+                                Resume Checkout
+                              </button>
+                            </div>
+                            <ul className="text-xs text-gray-600 space-y-1 bg-gray-50 rounded-xl p-3">
+                              {(c.items || []).map((it: any, idx: number) => (
+                                <li key={idx} className="flex justify-between">
+                                  <span>{it.name} × {it.quantity}</span>
+                                  <span className="font-semibold">GH₵{(Number(it.price || 0) * Number(it.quantity || 1)).toFixed(2)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {activeTab === 'security' && (
                   <div>

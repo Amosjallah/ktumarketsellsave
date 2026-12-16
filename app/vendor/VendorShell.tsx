@@ -49,6 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Customers',
     items: [
       { title: 'Customers', icon: 'ri-group-line', path: '/vendor/customers' },
+      { title: 'Abandoned carts', icon: 'ri-shopping-cart-2-line', path: '/vendor/abandoned-carts' },
       { title: 'Notifications', icon: 'ri-notification-3-line', path: '/vendor/notifications', badgeKey: 'notifications' },
     ],
   },

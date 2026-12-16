@@ -1046,6 +1046,31 @@ CREATE TABLE IF NOT EXISTS public.end_of_day_reports (
   updated_at timestamptz DEFAULT now()
 );
 
+-- Abandoned carts (incomplete checkouts captured for follow-up)
+CREATE TABLE IF NOT EXISTS public.abandoned_carts (
+  id uuid PRIMARY KEY DEFAULT extensions.uuid_generate_v4(),
+  session_key text NOT NULL UNIQUE,
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  customer_name text,
+  email text,
+  phone text,
+  items jsonb NOT NULL DEFAULT '[]'::jsonb,
+  vendor_ids uuid[] NOT NULL DEFAULT '{}'::uuid[],
+  subtotal numeric NOT NULL DEFAULT 0,
+  stage text NOT NULL DEFAULT 'checkout',
+  status text NOT NULL DEFAULT 'abandoned' CHECK (status IN ('abandoned', 'contacted', 'recovered')),
+  notes text,
+  recovered_order_id uuid REFERENCES public.orders(id) ON DELETE SET NULL,
+  last_activity_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_abandoned_carts_status ON public.abandoned_carts (status);
+CREATE INDEX IF NOT EXISTS idx_abandoned_carts_last_activity ON public.abandoned_carts (last_activity_at DESC);
+CREATE INDEX IF NOT EXISTS idx_abandoned_carts_user ON public.abandoned_carts (user_id);
+CREATE INDEX IF NOT EXISTS idx_abandoned_carts_vendors ON public.abandoned_carts USING gin (vendor_ids);
+
 -- Web-push subscriptions (staff phone alerts)
 CREATE TABLE IF NOT EXISTS public.push_subscriptions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1659,6 +1684,7 @@ ALTER TABLE public.affiliate_clicks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliate_commissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliate_payouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliate_product_markups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.abandoned_carts ENABLE ROW LEVEL SECURITY;
 
 
 -- ============================================================================
@@ -1865,6 +1891,11 @@ CREATE POLICY "Affiliates manage own markups" ON public.affiliate_product_markup
   USING (affiliate_id IN (SELECT id FROM public.affiliates WHERE user_id = auth.uid()))
   WITH CHECK (affiliate_id IN (SELECT id FROM public.affiliates WHERE user_id = auth.uid()));
 CREATE POLICY "Staff manage markups" ON public.affiliate_product_markups FOR ALL USING (is_admin_or_staff()) WITH CHECK (is_admin_or_staff());
+
+-- Abandoned Carts
+CREATE POLICY "Staff manage abandoned carts" ON public.abandoned_carts FOR ALL USING (is_admin_or_staff()) WITH CHECK (is_admin_or_staff());
+CREATE POLICY "Vendors view own abandoned carts" ON public.abandoned_carts FOR SELECT USING (public.current_vendor_id() = ANY(vendor_ids));
+CREATE POLICY "Users view own abandoned carts" ON public.abandoned_carts FOR SELECT USING (user_id = auth.uid());
 
 
 -- ============================================================================

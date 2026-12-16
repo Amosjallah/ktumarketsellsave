@@ -25,6 +25,7 @@ export const ADMIN_SCREENS: AdminScreen[] = [
   { key: 'sales', title: 'Sale & discounts', icon: 'ri-price-tag-2-line', path: '/admin/sales', group: 'Catalog', description: 'Whole-store sales and product markdowns' },
   { key: 'coupons', title: 'Coupons', icon: 'ri-coupon-2-line', path: '/admin/coupons', group: 'Catalog', description: 'Checkout discount codes' },
   { key: 'customers', title: 'Customers', icon: 'ri-group-line', path: '/admin/customers', group: 'Customers', description: 'Customer records' },
+  { key: 'abandoned_carts', title: 'Abandoned carts', icon: 'ri-shopping-cart-2-line', path: '/admin/abandoned-carts', group: 'Customers', description: 'Incomplete checkouts to follow up with buyers' },
   { key: 'vendors', title: 'Vendors', icon: 'ri-store-2-line', path: '/admin/vendors', group: 'Customers', description: 'Approve shops selling on the market' },
   { key: 'affiliates', title: 'Partners', icon: 'ri-user-star-line', path: '/admin/affiliates', group: 'Customers', description: 'Approve partners, commissions, and payouts' },
   { key: 'reviews', title: 'Reviews', icon: 'ri-chat-smile-2-line', path: '/admin/reviews', group: 'Customers', description: 'Approve product reviews' },

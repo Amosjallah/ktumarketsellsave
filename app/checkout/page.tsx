@@ -225,6 +225,52 @@ export default function CheckoutPage() {
   // An order that was saved but whose payment page failed to open. A retry
   // with the same details reuses it instead of creating a duplicate order.
   const pendingOrderRef = useRef<{ signature: string; orderNumber: string } | null>(null);
+  const checkoutSessionRef = useRef<string>('');
+
+  useEffect(() => {
+    try {
+      const existing = localStorage.getItem('ktu_checkout_session_key');
+      if (existing) {
+        checkoutSessionRef.current = existing;
+      } else {
+        const created = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem('ktu_checkout_session_key', created);
+        checkoutSessionRef.current = created;
+      }
+    } catch {
+      checkoutSessionRef.current = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+  }, []);
+
+  // Capture incomplete checkouts so sellers and admins can follow up later.
+  useEffect(() => {
+    if (!ready || cart.length === 0) return;
+    const email = (shippingData.email || user?.email || '').trim();
+    const phone = (shippingData.phone || '').trim();
+    if (!email && !phone && !user?.id) return;
+
+    const timer = setTimeout(() => {
+      const sessionKey = checkoutSessionRef.current;
+      if (!sessionKey) return;
+      const customerName = `${shippingData.firstName} ${shippingData.lastName}`.trim();
+      const cartSubtotal = cart.reduce((s, it) => s + Number(it.price || 0) * Number(it.quantity || 1), 0);
+      fetch('/api/storefront/abandoned-carts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionKey,
+          customerName,
+          email,
+          phone,
+          items: cart,
+          subtotal: cartSubtotal,
+          stage: 'checkout',
+        }),
+      }).catch(() => {});
+    }, 1200);
+
+    return () => clearTimeout(timer);
+  }, [ready, cart, shippingData.firstName, shippingData.lastName, shippingData.email, shippingData.phone, user]);
 
   const isPickup = deliveryMethod === 'pickup';
   const outsideGhana = deliveryMethod === 'international';
@@ -660,6 +706,23 @@ export default function CheckoutPage() {
         });
 
         pendingOrderRef.current = { signature, orderNumber };
+
+        if (checkoutSessionRef.current) {
+          fetch('/api/storefront/abandoned-carts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sessionKey: checkoutSessionRef.current,
+              status: 'recovered',
+              recoveredOrderId: order.id,
+            }),
+          }).catch(() => {});
+          try {
+            const nextKey = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+            localStorage.setItem('ktu_checkout_session_key', nextKey);
+            checkoutSessionRef.current = nextKey;
+          } catch {}
+        }
       }
     } catch (err: any) {
       console.error('Checkout error:', err);
