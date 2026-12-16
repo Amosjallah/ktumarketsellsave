@@ -20,12 +20,12 @@ export default function BrandLogo({
   // logo on a 3x phone screen. width/height hold the space while it loads.
   const image = (
     <img
-      src={onDark ? '/logo-light-h132.webp' : '/logo-h132.webp'}
+      src={onDark ? '/logo-light.png' : '/logo.png'}
       alt="KTU MARKET — The campus marketplace"
-      width={688}
+      width={132}
       height={132}
       decoding="async"
-      className={`object-contain object-left ${imgClassName}`}
+      className={`object-contain ${onDark ? 'rounded-xl bg-white p-1' : 'object-left'} ${imgClassName}`}
       // The header logo loads first; the footer and menu copies wait their turn.
       fetchPriority={priority ? 'high' : 'low'}
     />
