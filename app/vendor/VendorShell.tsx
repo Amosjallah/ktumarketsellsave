@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -14,11 +14,50 @@ export interface VendorProfile {
   rejection_reason: string | null;
 }
 
-const NAV = [
-  { title: 'Overview', icon: 'ri-dashboard-line', path: '/vendor', exact: true },
-  { title: 'Products', icon: 'ri-box-3-line', path: '/vendor/products' },
-  { title: 'Orders', icon: 'ri-shopping-bag-line', path: '/vendor/orders' },
-  { title: 'Shop settings', icon: 'ri-store-2-line', path: '/vendor/settings' },
+interface NavItem {
+  title: string;
+  icon: string;
+  path: string;
+  exact?: boolean;
+  badgeKey?: 'notifications';
+}
+
+interface NavGroup {
+  label?: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    items: [
+      { title: 'Dashboard', icon: 'ri-home-5-line', path: '/vendor', exact: true },
+      { title: 'Orders', icon: 'ri-shopping-bag-3-line', path: '/vendor/orders' },
+      { title: 'Payments due', icon: 'ri-bank-card-line', path: '/vendor/payments-due' },
+      { title: 'Preorders', icon: 'ri-time-line', path: '/vendor/preorders' },
+      { title: 'Buy SMS', icon: 'ri-chat-3-line', path: '/vendor/buy-sms' },
+    ],
+  },
+  {
+    label: 'Catalog',
+    items: [
+      { title: 'Products', icon: 'ri-box-3-line', path: '/vendor/products' },
+      { title: 'Categories', icon: 'ri-folder-3-line', path: '/vendor/categories' },
+      { title: 'Inventory', icon: 'ri-stack-line', path: '/vendor/inventory' },
+    ],
+  },
+  {
+    label: 'Customers',
+    items: [
+      { title: 'Customers', icon: 'ri-group-line', path: '/vendor/customers' },
+      { title: 'Notifications', icon: 'ri-notification-3-line', path: '/vendor/notifications', badgeKey: 'notifications' },
+    ],
+  },
+  {
+    label: 'Store',
+    items: [
+      { title: 'Settings', icon: 'ri-equalizer-line', path: '/vendor/settings' },
+    ],
+  },
 ];
 
 const STATUS_LABEL: Record<string, string> = {
@@ -35,8 +74,18 @@ export default function VendorShell({ children }: { children: React.ReactNode })
   const [isLoading, setIsLoading] = useState(true);
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [email, setEmail] = useState('');
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   const isPublic = pathname === '/vendor/login' || pathname === '/vendor/register';
+
+  const refreshUnread = useCallback(async () => {
+    try {
+      const res = await vendorFetch<{ unreadCount: number }>('/api/vendor/notifications?summary=1');
+      setUnreadNotifications(Number(res.unreadCount || 0));
+    } catch {
+      // Non-fatal
+    }
+  }, []);
 
   useEffect(() => {
     if (isPublic) {
@@ -58,6 +107,7 @@ export default function VendorShell({ children }: { children: React.ReactNode })
           return;
         }
         setProfile(vendor);
+        await refreshUnread();
       } catch {
         router.replace('/vendor/login?error=unauthorized');
         return;
@@ -66,13 +116,19 @@ export default function VendorShell({ children }: { children: React.ReactNode })
     }
 
     load();
+    const onNotificationsUpdated = () => refreshUnread();
+    window.addEventListener('vendor-notifications-updated', onNotificationsUpdated);
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
         router.replace('/vendor/login');
       }
     });
-    return () => subscription.unsubscribe();
-  }, [pathname, isPublic, router]);
+    return () => {
+      window.removeEventListener('vendor-notifications-updated', onNotificationsUpdated);
+      subscription.unsubscribe();
+    };
+  }, [pathname, isPublic, router, refreshUnread]);
 
   useEffect(() => {
     if (window.innerWidth < 1024) setIsSidebarOpen(false);
@@ -109,68 +165,83 @@ export default function VendorShell({ children }: { children: React.ReactNode })
 
       {/* ── SIDEBAR ──────────────────────────────────────── */}
       <aside className={`
-        fixed top-0 bottom-0 left-0 z-40 bg-brand-deep flex flex-col
+        fixed top-0 bottom-0 left-0 z-40 bg-white border-r border-ui-200 flex flex-col
         transition-all duration-300 w-64
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-        ${isSidebarOpen ? 'lg:w-64' : 'lg:w-0 lg:overflow-hidden'}
+        ${isSidebarOpen ? 'lg:w-64' : 'lg:w-0 lg:overflow-hidden lg:border-r-0'}
         lg:translate-x-0
       `}>
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10 flex-shrink-0">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-ui-200 flex-shrink-0">
           <Link href="/vendor" className="flex items-center gap-3 w-full min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-brand-gold text-brand-deep flex items-center justify-center font-black text-sm flex-shrink-0">
-              KTU
-            </div>
+            <img src="/logo.png" alt="KTU MARKET" className="h-9 w-auto object-contain flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] font-black tracking-[0.2em] uppercase text-brand-ivory">KTU Market</p>
-              <p className="text-[9px] font-bold tracking-[0.3em] uppercase text-brand-gold">Vendor</p>
+              <p className="text-xs font-black tracking-wide uppercase text-ui-900 truncate">KTU Market</p>
+              <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-brand-gold">Seller Hub</p>
             </div>
           </Link>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {NAV.map((item) => {
-            const isActive = item.exact ? pathname === item.path : pathname.startsWith(item.path);
-            return (
-              <Link
-                key={item.path}
-                href={item.path}
-                onClick={() => window.innerWidth < 1024 && setIsSidebarOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 cursor-pointer group ${
-                  isActive ? 'bg-white/12 text-brand-ivory' : 'text-brand-cream/75 hover:bg-white/8 hover:text-brand-ivory'
-                }`}
-              >
-                <div className={`w-1 h-5 rounded-full flex-shrink-0 transition-all ${isActive ? 'bg-brand-gold' : 'bg-transparent group-hover:bg-brand-cream/30'}`} />
-                <i className={`${item.icon} text-base flex-shrink-0`} />
-                <span className="text-[13px] font-medium">{item.title}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
+          {NAV_GROUPS.map((group, gi) => (
+            <div key={gi} className="space-y-1">
+              {group.label && (
+                <p className="px-3 pb-1 text-xs font-medium text-ui-400">
+                  {group.label}
+                </p>
+              )}
+              {group.items.map((item) => {
+                const isActive = item.exact
+                  ? pathname === item.path
+                  : pathname === item.path || pathname.startsWith(`${item.path}/`);
+                const badgeCount = item.badgeKey === 'notifications' ? unreadNotifications : 0;
+                return (
+                  <Link
+                    key={item.path}
+                    href={item.path}
+                    onClick={() => window.innerWidth < 1024 && setIsSidebarOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-ui-950 text-white shadow-sm'
+                        : 'text-ui-700 hover:bg-ui-100 hover:text-ui-950'
+                    }`}
+                  >
+                    <i className={`${item.icon} text-[17px] flex-shrink-0`} />
+                    <span className="text-[13px] font-medium flex-1 truncate">{item.title}</span>
+                    {badgeCount > 0 && (
+                      <span className="inline-flex items-center justify-center min-w-[24px] h-5 px-2 rounded-full bg-red-700 text-white text-[11px] font-bold">
+                        {badgeCount > 99 ? '99+' : badgeCount}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        <div className="flex-shrink-0 border-t border-white/10 p-3 space-y-1">
+        <div className="flex-shrink-0 border-t border-ui-200 p-3 space-y-1">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-brand-cream/75 hover:bg-white/8 hover:text-brand-ivory transition-all cursor-pointer"
+            className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-ui-600 hover:bg-ui-100 hover:text-ui-950 transition-all cursor-pointer"
           >
-            <div className="w-1 h-5 rounded-full flex-shrink-0" />
             <i className="ri-external-link-line text-base flex-shrink-0" />
-            <span className="text-[13px] font-medium">View market</span>
+            <span className="text-[13px] font-medium">View storefront</span>
           </Link>
 
-          <div className="flex items-center gap-3 px-3 py-2.5">
-            <div className="w-7 h-7 rounded-lg bg-brand-gold flex items-center justify-center flex-shrink-0 text-brand-deep font-black text-xs">
+          <div className="flex items-center gap-3 px-3 py-2">
+            <div className="w-8 h-8 rounded-lg bg-brand-deep flex items-center justify-center flex-shrink-0 text-white font-black text-xs">
               {(profile?.shop_name || email || 'V').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold text-brand-ivory truncate">{profile?.shop_name || 'My shop'}</p>
-              <p className="text-[10px] text-brand-cream/55 truncate">{email}</p>
+              <p className="text-xs font-bold text-ui-900 truncate">{profile?.shop_name || 'My shop'}</p>
+              <p className="text-[10px] text-ui-500 truncate">{email}</p>
             </div>
             <button
               onClick={handleLogout}
               title="Logout"
               aria-label="Logout"
-              className="p-3 -m-3 text-brand-cream/50 hover:text-red-300 transition-colors flex-shrink-0 cursor-pointer"
+              className="p-2 text-ui-400 hover:text-red-600 transition-colors flex-shrink-0 cursor-pointer"
             >
               <i className="ri-logout-box-line text-base" />
             </button>
@@ -192,7 +263,7 @@ export default function VendorShell({ children }: { children: React.ReactNode })
               </button>
               <div className="min-w-0">
                 <p className="text-sm font-bold text-ui-900 truncate">{profile?.shop_name}</p>
-                <p className="text-[10px] text-ui-500">KTU MARKET vendor dashboard</p>
+                <p className="text-[10px] text-ui-500">KTU MARKET seller dashboard</p>
               </div>
             </div>
 

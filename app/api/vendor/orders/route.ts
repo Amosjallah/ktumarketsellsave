@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     .select(`
       id, status, subtotal, item_count, fulfilled_at, created_at, order_id,
       orders (
-        id, order_number, email, phone, payment_status, shipping_address, customer_confirmed_at, created_at
+        id, order_number, email, phone, status, payment_status, payment_plan, amount_paid, balance_due, total, shipping_address, customer_confirmed_at, created_at
       )
     `)
     .eq('vendor_id', vendorId)
@@ -62,7 +62,12 @@ export async function GET(request: NextRequest) {
       order_number: o.order_number || '',
       email: o.email || '',
       phone: o.phone || '',
+      order_status: o.status || 'pending',
       payment_status: o.payment_status || 'pending',
+      payment_plan: o.payment_plan || 'full',
+      amount_paid: Number(o.amount_paid || 0),
+      balance_due: Number(o.balance_due || 0),
+      order_total: Number(o.total || 0),
       shipping_address: o.shipping_address || null,
       customer_confirmed_at: o.customer_confirmed_at || null,
       order_created_at: o.created_at || vo.created_at,
