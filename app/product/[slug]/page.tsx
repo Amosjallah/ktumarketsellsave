@@ -33,7 +33,7 @@ async function loadProduct(slug: string): Promise<Loaded> {
   try {
     let query = supabaseAdmin
       .from('products')
-      .select('*, categories(name, slug), product_variants(*), product_images(url, position, alt_text)');
+      .select('*, categories(name, slug), vendors(shop_name, slug), product_variants(*), product_images(url, position, alt_text)');
     query = UUID.test(slug) ? query.eq('id', slug) : query.eq('slug', slug);
 
     const [{ data, error }, { data: pricingRow }, { data: checkoutRow }] = await Promise.all([

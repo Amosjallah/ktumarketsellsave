@@ -4,8 +4,8 @@ import { getColorHex, type ColorVariant } from '@/lib/color-swatches';
 
 /** Columns a product card needs. Leaves out what the shop paid for the item. */
 export const CARD_SELECT =
-  'id, slug, name, price, sale_price, compare_at_price, quantity, moq, rating_avg, featured, created_at, category_id, ' +
-  'product_images(url, position), product_variants(price, sale_price, quantity, option2)';
+  'id, slug, name, vendor, price, sale_price, compare_at_price, quantity, moq, rating_avg, featured, created_at, category_id, ' +
+  'vendors(shop_name, slug), product_images(url, position), product_variants(price, sale_price, quantity, option2)';
 
 export type StorefrontCard = {
   id: string;
@@ -27,6 +27,7 @@ export type StorefrontCard = {
   hasVariants: boolean;
   minVariantPrice?: number;
   colorVariants: ColorVariant[];
+  shopName?: string;
 };
 
 /** Turn a product row (with images and variants) into ProductCard props. */
@@ -69,5 +70,6 @@ export function toStorefrontCard(p: any, salesActive: boolean): StorefrontCard {
     hasVariants,
     minVariantPrice: pricing.minVariantPrice,
     colorVariants,
+    shopName: p.vendors?.shop_name || p.vendor || undefined,
   };
 }

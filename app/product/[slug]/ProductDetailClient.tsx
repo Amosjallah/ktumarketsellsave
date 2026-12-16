@@ -500,9 +500,16 @@ export default function ProductDetailClient({
                 </div>
 
                 {/* Headline */}
-                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-slate-900 leading-[1.05] tracking-tight mb-5">
+                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-slate-900 leading-[1.05] tracking-tight mb-3">
                   {product.name}
                 </h1>
+
+                {(product.vendors?.shop_name || product.vendor) && (
+                  <p className="inline-flex items-center gap-2 text-xs font-bold text-brand-forest bg-brand-cream/70 px-3 py-1.5 rounded-full mb-5">
+                    <i className="ri-store-2-line text-brand-gold text-sm" />
+                    <span>Sold by {product.vendors?.shop_name || product.vendor}</span>
+                  </p>
+                )}
 
                 {/* Rating */}
                 <div className="flex items-center gap-3 mb-8">
