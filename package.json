@@ -1,0 +1,55 @@
+{
+  "dependencies": {
+    "@react-google-maps/api": "^2.19.3",
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "bcryptjs": "^2.4.3",
+    "jose": "^5.10.0",
+    "jsbarcode": "^3.12.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
+    "next": "15.5.14",
+    "pg": "^8.18.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "recharts": "^3.0.2",
+    "server-only": "^0.0.1",
+    "sharp": "^0.34.5",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^7.0.3",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "15.5.14",
+    "patch-package": "^8.0.1",
+    "postcss": "^8.5.5",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5",
+    "vercel": "^50.38.1"
+  },
+  "name": "hairbudget",
+  "private": true,
+  "engines": {
+    "node": "20.x"
+  },
+  "scripts": {
+    "postinstall": "patch-package",
+    "build": "next build",
+    "clean": "node -e \"const fs=require('fs');const path=require('path');const d=path.join(process.cwd(),'.next');if(fs.existsSync(d)){fs.rmSync(d,{recursive:true});console.log('Removed .next');}const c=path.join(process.cwd(),'node_modules','.cache');if(fs.existsSync(c)){fs.rmSync(c,{recursive:true});console.log('Removed node_modules/.cache');}\"",
+    "compress-images": "node scripts/compress-images.mjs",
+    "dev": "cross-env NODE_ENV=development next dev -H 0.0.0.0 -p 3005",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "lint": "next lint",
+    "db:migrate": "node scripts/run-migration.mjs",
+    "create-admin": "node scripts/create-admin-user.mjs"
+  },
+  "version": "0.1.0"
+}

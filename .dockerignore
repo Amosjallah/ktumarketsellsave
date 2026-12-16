@@ -1,0 +1,22 @@
+.git
+node_modules
+.next
+out
+coverage
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+.vercel
+.cursor
+.claude
+.codex
+.agents
+.impeccable
+.mcp.json
+# Not used by the running site: import sheets, one-off scripts, notes.
+data
+docs
+*.md

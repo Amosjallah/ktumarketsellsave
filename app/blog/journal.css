@@ -1,0 +1,64 @@
+/* Article text for the Campus Journal. Posts are written by staff in Admin > Blog. */
+.journal-body {
+  max-width: 68ch;
+  color: #292524;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.journal-body > * + * {
+  margin-top: 1.25em;
+}
+
+.journal-body h2,
+.journal-body h3 {
+  margin-top: 2em;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  line-height: 1.25;
+  color: #292524;
+}
+
+.journal-body h2 {
+  font-size: 1.75rem;
+}
+
+.journal-body h3 {
+  font-size: 1.375rem;
+}
+
+.journal-body ul,
+.journal-body ol {
+  padding-left: 1.4em;
+}
+
+.journal-body ul {
+  list-style: disc;
+}
+
+.journal-body ol {
+  list-style: decimal;
+}
+
+.journal-body li + li {
+  margin-top: 0.5em;
+}
+
+.journal-body a {
+  color: #0c4534;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.journal-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.journal-body blockquote {
+  padding-left: 1em;
+  border-left: 2px solid #dacca9;
+  color: #44403c;
+}
