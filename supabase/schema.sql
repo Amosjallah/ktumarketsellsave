@@ -31,19 +31,19 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 -- ============================================================================
 -- A marketplace account can also be a vendor, and an order can be part-paid,
 -- so those values are part of the types from the start.
-CREATE TYPE user_role AS ENUM ('admin', 'staff', 'customer', 'vendor');
-CREATE TYPE gender_type AS ENUM ('male', 'female', 'other', 'prefer_not_to_say');
-CREATE TYPE address_type AS ENUM ('shipping', 'billing', 'both');
-CREATE TYPE product_status AS ENUM ('active', 'draft', 'archived');
-CREATE TYPE category_status AS ENUM ('active', 'inactive');
-CREATE TYPE order_status AS ENUM ('pending', 'awaiting_payment', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded');
-CREATE TYPE payment_status AS ENUM ('pending', 'paid', 'failed', 'refunded', 'partially_refunded', 'partially_paid');
-CREATE TYPE discount_type AS ENUM ('percentage', 'fixed_amount', 'free_shipping');
-CREATE TYPE review_status AS ENUM ('pending', 'approved', 'rejected');
-CREATE TYPE blog_status AS ENUM ('draft', 'published', 'archived');
-CREATE TYPE ticket_status AS ENUM ('open', 'in_progress', 'waiting_customer', 'resolved', 'closed');
-CREATE TYPE ticket_priority AS ENUM ('low', 'medium', 'high', 'urgent');
-CREATE TYPE return_status AS ENUM ('pending', 'approved', 'rejected', 'processing', 'completed');
+DO $$ BEGIN CREATE TYPE user_role AS ENUM ('admin', 'staff', 'customer', 'vendor'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE gender_type AS ENUM ('male', 'female', 'other', 'prefer_not_to_say'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE address_type AS ENUM ('shipping', 'billing', 'both'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE product_status AS ENUM ('active', 'draft', 'archived'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE category_status AS ENUM ('active', 'inactive'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE order_status AS ENUM ('pending', 'awaiting_payment', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE payment_status AS ENUM ('pending', 'paid', 'failed', 'refunded', 'partially_refunded', 'partially_paid'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE discount_type AS ENUM ('percentage', 'fixed_amount', 'free_shipping'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE review_status AS ENUM ('pending', 'approved', 'rejected'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE blog_status AS ENUM ('draft', 'published', 'archived'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE ticket_status AS ENUM ('open', 'in_progress', 'waiting_customer', 'resolved', 'closed'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE ticket_priority AS ENUM ('low', 'medium', 'high', 'urgent'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN CREATE TYPE return_status AS ENUM ('pending', 'approved', 'rejected', 'processing', 'completed'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Marketplace additions ------------------------------------------------------
 

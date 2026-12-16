@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query } from '@/lib/db/pool';
-import { verifyToken } from '@/lib/db/jwt';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,8 +19,12 @@ function readToken(request: NextRequest): string | null {
  */
 export async function POST(request: NextRequest) {
   const token = readToken(request);
-  const claims = token ? await verifyToken(token) : null;
-  if (!claims?.sub) {
+  if (!token) {
+    return NextResponse.json({ error: 'Please sign in to confirm your order.' }, { status: 401 });
+  }
+
+  const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+  if (authError || !user) {
     return NextResponse.json({ error: 'Please sign in to confirm your order.' }, { status: 401 });
   }
 
@@ -31,14 +34,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Order number is required.' }, { status: 400 });
   }
 
-  const { rows } = await query<{ id: string }>(
-    `SELECT id FROM orders WHERE order_number = $1 AND user_id = $2 LIMIT 1`,
-    [orderNumber, claims.sub]
-  );
-  if (!rows.length) {
+  const { data: order } = await supabaseAdmin
+    .from('orders')
+    .select('id')
+    .eq('order_number', orderNumber)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (!order) {
     return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
   }
 
-  await query('SELECT confirm_order_received($1)', [orderNumber]);
+  const { error: rpcError } = await supabaseAdmin.rpc('confirm_order_received', { order_ref: orderNumber });
+  if (rpcError) {
+    return NextResponse.json({ error: rpcError.message }, { status: 500 });
+  }
+
   return NextResponse.json({ ok: true });
 }
