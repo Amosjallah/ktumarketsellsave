@@ -34,7 +34,12 @@ import { BRAND } from '@/lib/brand';
 import './checkout.css';
 
 type DeliveryMethod = 'pickup' | 'doorstep' | 'outside-accra' | 'international';
+type PickupPoint = 'campus' | 'hostel';
 type FieldKey =
+  | 'hostelName'
+  | 'hostelLocation'
+  | 'floorNumber'
+  | 'roomNumber'
   | 'country'
   | 'countryOther'
   | 'region'
@@ -49,6 +54,10 @@ type Errors = Partial<Record<FieldKey, string>>;
 
 /** Order the fields appear on the page, so the first mistake gets focus. */
 const FIELD_ORDER: FieldKey[] = [
+  'hostelName',
+  'hostelLocation',
+  'floorNumber',
+  'roomNumber',
   'country',
   'countryOther',
   'region',
@@ -62,7 +71,6 @@ const FIELD_ORDER: FieldKey[] = [
 ];
 
 const ACCRA_REGION = 'Greater Accra';
-const STORE_ADDRESS = BRAND.contact.store.replace(/,\s*Ghana$/i, '');
 const byName = (a: string, b: string) => a.localeCompare(b);
 const ACCRA_AREAS = [...(GHANA_REGIONS_CITIES[ACCRA_REGION] || [])].sort(byName);
 const GHANA_REGIONS = Object.keys(GHANA_REGIONS_CITIES).sort(byName);
@@ -75,8 +83,8 @@ const DELIVERY_OPTIONS: {
 }[] = [
   {
     value: 'pickup',
-    title: 'Store pickup',
-    detail: `Collect from our shop at ${STORE_ADDRESS}. Ready in 24 hours.`,
+    title: 'Pickup',
+    detail: 'Choose On Campus (Ceremony Ground) or Hostel as your pickup point.',
     aside: 'Free',
   },
   {
@@ -202,6 +210,10 @@ export default function CheckoutPage() {
     lastName: '',
     email: '',
     phone: '',
+    hostelName: '',
+    hostelLocation: '',
+    floorNumber: '',
+    roomNumber: '',
     address: '',
     city: '',
     region: '',
@@ -213,6 +225,7 @@ export default function CheckoutPage() {
   const [customCity, setCustomCity] = useState('');
 
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('pickup');
+  const [pickupPoint, setPickupPoint] = useState<PickupPoint>('campus');
   const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('full');
   // Off until the owner's setting says otherwise, so the choice never shows
   // (and nobody pays half) while the setting is loading or cannot be read.
@@ -291,16 +304,29 @@ export default function CheckoutPage() {
     ? [...(GHANA_REGIONS_CITIES[shippingData.region] || [])].sort(byName)
     : [];
 
+  const pickupAddressText =
+    pickupPoint === 'hostel'
+      ? `${shippingData.hostelName.trim()} (${shippingData.hostelLocation.trim()}), Floor ${shippingData.floorNumber.trim()}, Room ${shippingData.roomNumber.trim()}`
+      : 'On Campus — Ceremony Ground';
+
   const shippingAddressForOrder = {
     ...shippingData,
     firstName: shippingData.firstName.trim(),
     lastName: shippingData.lastName.trim(),
     email: shippingData.email.trim(),
     phone: shippingData.phone.trim(),
-    // Store pickup needs no address, so none is recorded.
-    address: isPickup ? '' : shippingData.address.trim(),
-    city: resolvedCity,
-    region: isPickup ? '' : shippingData.region.trim(),
+    pickupPoint: isPickup ? pickupPoint : null,
+    hostelName: isPickup && pickupPoint === 'hostel' ? shippingData.hostelName.trim() : '',
+    hostelLocation: isPickup && pickupPoint === 'hostel' ? shippingData.hostelLocation.trim() : '',
+    floorNumber: isPickup && pickupPoint === 'hostel' ? shippingData.floorNumber.trim() : '',
+    roomNumber: isPickup && pickupPoint === 'hostel' ? shippingData.roomNumber.trim() : '',
+    address: isPickup ? pickupAddressText : shippingData.address.trim(),
+    city: isPickup
+      ? pickupPoint === 'hostel'
+        ? shippingData.hostelLocation.trim() || 'KTU Hostel'
+        : 'Ceremony Ground (KTU Campus)'
+      : resolvedCity,
+    region: isPickup ? 'KTU Campus' : shippingData.region.trim(),
     country: countryName || 'Ghana',
     countryCode: outsideGhana
       ? shippingData.country === 'Other'
@@ -384,7 +410,12 @@ export default function CheckoutPage() {
   const validate = (): Errors => {
     const next: Errors = {};
 
-    if (deliveryMethod === 'international') {
+    if (deliveryMethod === 'pickup' && pickupPoint === 'hostel') {
+      if (!shippingData.hostelName.trim()) next.hostelName = 'Enter your hostel name.';
+      if (!shippingData.hostelLocation.trim()) next.hostelLocation = 'Enter your hostel location.';
+      if (!shippingData.floorNumber.trim()) next.floorNumber = 'Enter your floor number.';
+      if (!shippingData.roomNumber.trim()) next.roomNumber = 'Enter your room number.';
+    } else if (deliveryMethod === 'international') {
       if (!shippingData.country) next.country = 'Choose the country we are sending to.';
       else if (shippingData.country === 'Other' && !shippingData.countryOther.trim()) {
         next.countryOther = 'Type the name of your country.';
@@ -878,6 +909,86 @@ export default function CheckoutPage() {
                     Send to another country
                   </button>
                 </p>
+              )}
+
+              {deliveryMethod === 'pickup' && (
+                <div key="pickup" className="co-reveal mt-6 space-y-4">
+                  <h3 className="text-base font-semibold text-[#0F172A]">Choose your pickup point</h3>
+                  <div role="radiogroup" aria-label="Pickup point" className="space-y-3">
+                    <Option
+                      name="pickupPoint"
+                      value="campus"
+                      checked={pickupPoint === 'campus'}
+                      onSelect={() => {
+                        setPickupPoint('campus');
+                        setErrors((prev) => ({
+                          ...prev,
+                          hostelName: undefined,
+                          hostelLocation: undefined,
+                          floorNumber: undefined,
+                          roomNumber: undefined,
+                        }));
+                      }}
+                      title="On Campus — Ceremony Ground"
+                      detail="Pick up your order at the KTU Ceremony Ground. Enter your full name, phone number, and email below."
+                      aside="Free"
+                    />
+                    <Option
+                      name="pickupPoint"
+                      value="hostel"
+                      checked={pickupPoint === 'hostel'}
+                      onSelect={() => setPickupPoint('hostel')}
+                      title="Hostel"
+                      detail="Receive at your hostel. Enter your hostel name, location, floor number, and room number."
+                      aside="Free"
+                    />
+                  </div>
+
+                  {pickupPoint === 'hostel' && (
+                    <div className="co-reveal mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-[#e6dfcf] bg-[#f7f3e9]/60 p-4 sm:p-5">
+                      <Field id="co-hostelName" label="Hostel name" error={errors.hostelName}>
+                        <input
+                          {...control('hostelName')}
+                          type="text"
+                          value={shippingData.hostelName}
+                          onChange={(e) => setField('hostelName', e.target.value)}
+                          placeholder="e.g. GetFund Hostel"
+                          className="co-input"
+                        />
+                      </Field>
+                      <Field id="co-hostelLocation" label="Hostel location" error={errors.hostelLocation}>
+                        <input
+                          {...control('hostelLocation')}
+                          type="text"
+                          value={shippingData.hostelLocation}
+                          onChange={(e) => setField('hostelLocation', e.target.value)}
+                          placeholder="e.g. Okorase / Poly Junction"
+                          className="co-input"
+                        />
+                      </Field>
+                      <Field id="co-floorNumber" label="Floor number" error={errors.floorNumber}>
+                        <input
+                          {...control('floorNumber')}
+                          type="text"
+                          value={shippingData.floorNumber}
+                          onChange={(e) => setField('floorNumber', e.target.value)}
+                          placeholder="e.g. 2nd Floor"
+                          className="co-input"
+                        />
+                      </Field>
+                      <Field id="co-roomNumber" label="Room number" error={errors.roomNumber}>
+                        <input
+                          {...control('roomNumber')}
+                          type="text"
+                          value={shippingData.roomNumber}
+                          onChange={(e) => setField('roomNumber', e.target.value)}
+                          placeholder="e.g. Room 204"
+                          className="co-input"
+                        />
+                      </Field>
+                    </div>
+                  )}
+                </div>
               )}
 
               {deliveryMethod === 'doorstep' && (
