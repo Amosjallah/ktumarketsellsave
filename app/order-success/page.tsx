@@ -191,22 +191,20 @@ function OrderSuccessContent() {
   const method: string = order.shipping_method || '';
   const deliveryLabel =
     method === 'pickup'
-      ? 'Store pickup'
+      ? order.shipping_address?.pickupPoint === 'hostel'
+        ? 'Hostel pickup'
+        : 'On Campus — Ceremony Ground'
       : method === 'doorstep'
-        ? 'To your door'
-        : method === 'outside-accra'
-          ? 'Bus station'
-          : method === 'international'
-            ? 'Another country'
-            : 'Delivery';
+        ? 'Hostel delivery'
+        : method === 'international'
+          ? 'Another country'
+          : 'Delivery';
   const sendBody =
     method === 'doorstep'
-      ? 'A rider brings it to your door.'
-      : method === 'outside-accra'
-        ? 'We send it to a bus station near you and tell you when it is on the way.'
-        : method === 'international'
-          ? 'We send it to your address abroad.'
-          : 'We send it to you.';
+      ? 'A rider brings it directly to your hostel.'
+      : method === 'international'
+        ? 'We send it to your address abroad.'
+        : 'We send it to you.';
   const nextSteps: Array<{ icon: string; title: string; body: string; state: 'done' | 'current' | 'upcoming' }> = [
     {
       icon: 'ri-mail-line',
@@ -224,8 +222,13 @@ function OrderSuccessContent() {
           },
           {
             icon: 'ri-store-2-line',
-            title: 'Collect it from the shop',
-            body: `${BRAND.contact.store}. Bring your order number.`,
+            title:
+              order.shipping_address?.pickupPoint === 'hostel'
+                ? 'Collect at your hostel'
+                : 'Collect at Ceremony Ground',
+            body: order.shipping_address?.address
+              ? `${order.shipping_address.address}. Bring your order number.`
+              : `${BRAND.contact.store}. Bring your order number.`,
             state: 'upcoming' as const,
           },
         ]

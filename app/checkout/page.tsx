@@ -25,15 +25,11 @@ import {
   storeCoupon,
   type AppliedCoupon,
 } from '@/lib/coupons';
-import {
-  GHANA_REGIONS_CITIES,
-  INTERNATIONAL_COUNTRIES,
-  OTHER_CITY,
-} from '@/lib/ghana-regions';
+import { INTERNATIONAL_COUNTRIES } from '@/lib/ghana-regions';
 import { BRAND } from '@/lib/brand';
 import './checkout.css';
 
-type DeliveryMethod = 'pickup' | 'doorstep' | 'outside-accra' | 'international';
+type DeliveryMethod = 'pickup' | 'doorstep' | 'international';
 type PickupPoint = 'campus' | 'hostel';
 type FieldKey =
   | 'hostelName'
@@ -44,7 +40,6 @@ type FieldKey =
   | 'countryOther'
   | 'region'
   | 'city'
-  | 'customCity'
   | 'address'
   | 'firstName'
   | 'lastName'
@@ -62,18 +57,12 @@ const FIELD_ORDER: FieldKey[] = [
   'countryOther',
   'region',
   'city',
-  'customCity',
   'address',
   'firstName',
   'lastName',
   'phone',
   'email',
 ];
-
-const ACCRA_REGION = 'Greater Accra';
-const byName = (a: string, b: string) => a.localeCompare(b);
-const ACCRA_AREAS = [...(GHANA_REGIONS_CITIES[ACCRA_REGION] || [])].sort(byName);
-const GHANA_REGIONS = Object.keys(GHANA_REGIONS_CITIES).sort(byName);
 
 const DELIVERY_OPTIONS: {
   value: Exclude<DeliveryMethod, 'international'>;
@@ -89,13 +78,8 @@ const DELIVERY_OPTIONS: {
   },
   {
     value: 'doorstep',
-    title: 'Doorstep delivery',
-    detail: 'Brought to your door in Accra. We will call you with the delivery cost.',
-  },
-  {
-    value: 'outside-accra',
-    title: 'Outside Accra',
-    detail: 'Sent to a bus station near you (VIP, OA, STC). We will call you with the delivery cost.',
+    title: 'Hostel delivery',
+    detail: 'Brought directly to your hostel. We will call you with the delivery cost.',
   },
 ];
 
@@ -221,8 +205,6 @@ export default function CheckoutPage() {
     countryCode: 'GH',
     countryOther: '',
   });
-  // Free-text fallback when the shopper's town isn't in the dropdown
-  const [customCity, setCustomCity] = useState('');
 
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('pickup');
   const [pickupPoint, setPickupPoint] = useState<PickupPoint>('campus');
@@ -286,28 +268,16 @@ export default function CheckoutPage() {
   }, [ready, cart, shippingData.firstName, shippingData.lastName, shippingData.email, shippingData.phone, user]);
 
   const isPickup = deliveryMethod === 'pickup';
+  const isHostelDelivery = deliveryMethod === 'doorstep';
   const outsideGhana = deliveryMethod === 'international';
-  const cityIsOther = !outsideGhana && shippingData.city === OTHER_CITY;
-  const resolvedCity = isPickup
-    ? ''
-    : outsideGhana
-      ? shippingData.city.trim()
-      : cityIsOther
-        ? customCity.trim()
-        : shippingData.city;
+  const needsHostelDetails = (isPickup && pickupPoint === 'hostel') || isHostelDelivery;
   const countryName = outsideGhana
     ? shippingData.country === 'Other'
       ? shippingData.countryOther.trim()
       : shippingData.country
     : 'Ghana';
-  const townsForRegion = shippingData.region
-    ? [...(GHANA_REGIONS_CITIES[shippingData.region] || [])].sort(byName)
-    : [];
 
-  const pickupAddressText =
-    pickupPoint === 'hostel'
-      ? `${shippingData.hostelName.trim()} (${shippingData.hostelLocation.trim()}), Floor ${shippingData.floorNumber.trim()}, Room ${shippingData.roomNumber.trim()}`
-      : 'On Campus — Ceremony Ground';
+  const hostelAddressText = `${shippingData.hostelName.trim()} (${shippingData.hostelLocation.trim()}), Floor ${shippingData.floorNumber.trim()}, Room ${shippingData.roomNumber.trim()}`;
 
   const shippingAddressForOrder = {
     ...shippingData,
@@ -316,17 +286,21 @@ export default function CheckoutPage() {
     email: shippingData.email.trim(),
     phone: shippingData.phone.trim(),
     pickupPoint: isPickup ? pickupPoint : null,
-    hostelName: isPickup && pickupPoint === 'hostel' ? shippingData.hostelName.trim() : '',
-    hostelLocation: isPickup && pickupPoint === 'hostel' ? shippingData.hostelLocation.trim() : '',
-    floorNumber: isPickup && pickupPoint === 'hostel' ? shippingData.floorNumber.trim() : '',
-    roomNumber: isPickup && pickupPoint === 'hostel' ? shippingData.roomNumber.trim() : '',
-    address: isPickup ? pickupAddressText : shippingData.address.trim(),
-    city: isPickup
-      ? pickupPoint === 'hostel'
-        ? shippingData.hostelLocation.trim() || 'KTU Hostel'
-        : 'Ceremony Ground (KTU Campus)'
-      : resolvedCity,
-    region: isPickup ? 'KTU Campus' : shippingData.region.trim(),
+    hostelName: needsHostelDetails ? shippingData.hostelName.trim() : '',
+    hostelLocation: needsHostelDetails ? shippingData.hostelLocation.trim() : '',
+    floorNumber: needsHostelDetails ? shippingData.floorNumber.trim() : '',
+    roomNumber: needsHostelDetails ? shippingData.roomNumber.trim() : '',
+    address: needsHostelDetails
+      ? hostelAddressText
+      : isPickup
+        ? 'On Campus — Ceremony Ground'
+        : shippingData.address.trim(),
+    city: needsHostelDetails
+      ? shippingData.hostelLocation.trim() || 'KTU Hostel'
+      : isPickup
+        ? 'Ceremony Ground (KTU Campus)'
+        : shippingData.city.trim(),
+    region: outsideGhana ? shippingData.region.trim() : 'KTU Campus',
     country: countryName || 'Ghana',
     countryCode: outsideGhana
       ? shippingData.country === 'Other'
@@ -380,22 +354,24 @@ export default function CheckoutPage() {
   const chooseDelivery = (method: DeliveryMethod) => {
     if (method === deliveryMethod) return;
     setDeliveryMethod(method);
-    setCustomCity('');
     setShippingData((prev) => ({
       ...prev,
       country: method === 'international' ? '' : 'Ghana',
       countryCode: method === 'international' ? '' : 'GH',
       countryOther: '',
-      region: method === 'doorstep' ? ACCRA_REGION : '',
+      region: method === 'international' ? '' : 'KTU Campus',
       city: '',
     }));
     setErrors((prev) => ({
       ...prev,
+      hostelName: undefined,
+      hostelLocation: undefined,
+      floorNumber: undefined,
+      roomNumber: undefined,
       country: undefined,
       countryOther: undefined,
       region: undefined,
       city: undefined,
-      customCity: undefined,
       address: undefined,
     }));
   };
@@ -410,7 +386,7 @@ export default function CheckoutPage() {
   const validate = (): Errors => {
     const next: Errors = {};
 
-    if (deliveryMethod === 'pickup' && pickupPoint === 'hostel') {
+    if (needsHostelDetails) {
       if (!shippingData.hostelName.trim()) next.hostelName = 'Enter your hostel name.';
       if (!shippingData.hostelLocation.trim()) next.hostelLocation = 'Enter your hostel location.';
       if (!shippingData.floorNumber.trim()) next.floorNumber = 'Enter your floor number.';
@@ -423,15 +399,6 @@ export default function CheckoutPage() {
       if (!shippingData.region.trim()) next.region = 'Enter your state or region.';
       if (!shippingData.city.trim()) next.city = 'Enter your city.';
       if (!shippingData.address.trim()) next.address = 'Enter your street address.';
-    } else if (deliveryMethod === 'doorstep') {
-      if (!shippingData.city) next.city = 'Choose your area in Accra.';
-      else if (cityIsOther && !customCity.trim()) next.customCity = 'Type the name of your area.';
-      if (!shippingData.address.trim()) next.address = 'Enter your street address or a landmark.';
-    } else if (deliveryMethod === 'outside-accra') {
-      if (!shippingData.region) next.region = 'Choose your region.';
-      if (!shippingData.city) next.city = shippingData.region ? 'Choose your town.' : 'Choose your region first, then your town.';
-      else if (cityIsOther && !customCity.trim()) next.customCity = 'Type the name of your town.';
-      if (!shippingData.address.trim()) next.address = 'Enter a bus station or landmark.';
     }
 
     if (!shippingData.firstName.trim()) next.firstName = 'Enter your first name.';
@@ -828,6 +795,51 @@ export default function CheckoutPage() {
     </>
   );
 
+  const hostelFields = (
+    <div className="co-reveal mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-[#e6dfcf] bg-[#f7f3e9]/60 p-4 sm:p-5">
+      <Field id="co-hostelName" label="Hostel name" error={errors.hostelName}>
+        <input
+          {...control('hostelName')}
+          type="text"
+          value={shippingData.hostelName}
+          onChange={(e) => setField('hostelName', e.target.value)}
+          placeholder="e.g. GetFund Hostel"
+          className="co-input"
+        />
+      </Field>
+      <Field id="co-hostelLocation" label="Hostel location" error={errors.hostelLocation}>
+        <input
+          {...control('hostelLocation')}
+          type="text"
+          value={shippingData.hostelLocation}
+          onChange={(e) => setField('hostelLocation', e.target.value)}
+          placeholder="e.g. Okorase / Poly Junction"
+          className="co-input"
+        />
+      </Field>
+      <Field id="co-floorNumber" label="Floor number" error={errors.floorNumber}>
+        <input
+          {...control('floorNumber')}
+          type="text"
+          value={shippingData.floorNumber}
+          onChange={(e) => setField('floorNumber', e.target.value)}
+          placeholder="e.g. 2nd Floor"
+          className="co-input"
+        />
+      </Field>
+      <Field id="co-roomNumber" label="Room number" error={errors.roomNumber}>
+        <input
+          {...control('roomNumber')}
+          type="text"
+          value={shippingData.roomNumber}
+          onChange={(e) => setField('roomNumber', e.target.value)}
+          placeholder="e.g. Room 204"
+          className="co-input"
+        />
+      </Field>
+    </div>
+  );
+
   return (
     <main className="co min-h-screen bg-white">
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8 lg:pb-24 lg:pt-10">
@@ -944,178 +956,14 @@ export default function CheckoutPage() {
                     />
                   </div>
 
-                  {pickupPoint === 'hostel' && (
-                    <div className="co-reveal mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-2xl border border-[#e6dfcf] bg-[#f7f3e9]/60 p-4 sm:p-5">
-                      <Field id="co-hostelName" label="Hostel name" error={errors.hostelName}>
-                        <input
-                          {...control('hostelName')}
-                          type="text"
-                          value={shippingData.hostelName}
-                          onChange={(e) => setField('hostelName', e.target.value)}
-                          placeholder="e.g. GetFund Hostel"
-                          className="co-input"
-                        />
-                      </Field>
-                      <Field id="co-hostelLocation" label="Hostel location" error={errors.hostelLocation}>
-                        <input
-                          {...control('hostelLocation')}
-                          type="text"
-                          value={shippingData.hostelLocation}
-                          onChange={(e) => setField('hostelLocation', e.target.value)}
-                          placeholder="e.g. Okorase / Poly Junction"
-                          className="co-input"
-                        />
-                      </Field>
-                      <Field id="co-floorNumber" label="Floor number" error={errors.floorNumber}>
-                        <input
-                          {...control('floorNumber')}
-                          type="text"
-                          value={shippingData.floorNumber}
-                          onChange={(e) => setField('floorNumber', e.target.value)}
-                          placeholder="e.g. 2nd Floor"
-                          className="co-input"
-                        />
-                      </Field>
-                      <Field id="co-roomNumber" label="Room number" error={errors.roomNumber}>
-                        <input
-                          {...control('roomNumber')}
-                          type="text"
-                          value={shippingData.roomNumber}
-                          onChange={(e) => setField('roomNumber', e.target.value)}
-                          placeholder="e.g. Room 204"
-                          className="co-input"
-                        />
-                      </Field>
-                    </div>
-                  )}
+                  {pickupPoint === 'hostel' && hostelFields}
                 </div>
               )}
 
-              {deliveryMethod === 'doorstep' && (
-                <div key="doorstep" className="co-reveal mt-6 space-y-4">
-                  <h3 className="text-base font-semibold text-[#0F172A]">Where in Accra?</h3>
-                  <Field id="co-city" label="Area" error={errors.city}>
-                    <select
-                      {...control('city')}
-                      value={shippingData.city}
-                      onChange={(e) => {
-                        setCustomCity('');
-                        setField('city', e.target.value);
-                      }}
-                      autoComplete="address-level2"
-                      className="co-input"
-                    >
-                      <option value="">Choose your area</option>
-                      {ACCRA_AREAS.map((area) => (
-                        <option key={area} value={area}>{area}</option>
-                      ))}
-                      <option value={OTHER_CITY}>My area is not listed</option>
-                    </select>
-                  </Field>
-                  {cityIsOther && (
-                    <Field id="co-customCity" label="Your area" error={errors.customCity}>
-                      <input
-                        {...control('customCity')}
-                        type="text"
-                        value={customCity}
-                        onChange={(e) => {
-                          setCustomCity(e.target.value);
-                          if (errors.customCity) setErrors((prev) => ({ ...prev, customCity: undefined }));
-                        }}
-                        className="co-input"
-                      />
-                    </Field>
-                  )}
-                  <Field
-                    id="co-address"
-                    label="Street address or landmark"
-                    error={errors.address}
-                    hint="House number and street, or a landmark close to you."
-                  >
-                    <input
-                      {...control('address', true)}
-                      type="text"
-                      value={shippingData.address}
-                      onChange={(e) => setField('address', e.target.value)}
-                      autoComplete="street-address"
-                      className="co-input"
-                    />
-                  </Field>
-                </div>
-              )}
-
-              {deliveryMethod === 'outside-accra' && (
-                <div key="outside-accra" className="co-reveal mt-6 space-y-4">
-                  <h3 className="text-base font-semibold text-[#0F172A]">Where should we send it?</h3>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field id="co-region" label="Region" error={errors.region}>
-                      <select
-                        {...control('region')}
-                        value={shippingData.region}
-                        onChange={(e) => {
-                          setCustomCity('');
-                          setShippingData((prev) => ({ ...prev, region: e.target.value, city: '' }));
-                          setErrors((prev) => ({ ...prev, region: undefined, city: undefined, customCity: undefined }));
-                        }}
-                        autoComplete="address-level1"
-                        className="co-input"
-                      >
-                        <option value="">Choose your region</option>
-                        {GHANA_REGIONS.map((region) => (
-                          <option key={region} value={region}>{region}</option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field id="co-city" label="Town" error={errors.city}>
-                      <select
-                        {...control('city')}
-                        value={shippingData.city}
-                        onChange={(e) => {
-                          setCustomCity('');
-                          setField('city', e.target.value);
-                        }}
-                        disabled={!shippingData.region}
-                        autoComplete="address-level2"
-                        className="co-input"
-                      >
-                        <option value="">
-                          {shippingData.region ? 'Choose your town' : 'Choose a region first'}
-                        </option>
-                        {townsForRegion.map((town) => (
-                          <option key={town} value={town}>{town}</option>
-                        ))}
-                        {shippingData.region && <option value={OTHER_CITY}>My town is not listed</option>}
-                      </select>
-                    </Field>
-                  </div>
-                  {cityIsOther && (
-                    <Field id="co-customCity" label="Your town" error={errors.customCity}>
-                      <input
-                        {...control('customCity')}
-                        type="text"
-                        value={customCity}
-                        onChange={(e) => {
-                          setCustomCity(e.target.value);
-                          if (errors.customCity) setErrors((prev) => ({ ...prev, customCity: undefined }));
-                        }}
-                        className="co-input"
-                      />
-                    </Field>
-                  )}
-                  <Field
-                    id="co-address"
-                    label="Bus station or landmark"
-                    error={errors.address}
-                    hint="The station you prefer, or a landmark in your town."
-                  >
-                    <input
-                      {...control('address', true)}
-                      type="text"
-                      value={shippingData.address}
-                      onChange={(e) => setField('address', e.target.value)}
-                      className="co-input"
-                    />
-                  </Field>
+              {isHostelDelivery && (
+                <div key="hostel-delivery" className="co-reveal mt-6 space-y-4">
+                  <h3 className="text-base font-semibold text-[#0F172A]">Where should we deliver your order?</h3>
+                  {hostelFields}
                 </div>
               )}
 

@@ -6,9 +6,8 @@ import type { DeliveryLabel, ProductLabel } from './render';
 
 const METHOD_NAMES: Record<string, string> = {
   pickup: 'Pickup',
-  doorstep: 'Doorstep delivery',
+  doorstep: 'Hostel delivery',
   delivery: 'Delivery',
-  'outside-accra': 'Outside Accra',
   international: 'International',
 };
 

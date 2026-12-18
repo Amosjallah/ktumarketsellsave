@@ -180,9 +180,8 @@ export async function sendPushToEndpoint(endpoint: string, message: PushMessage)
 }
 
 const METHOD_NAMES: Record<string, string> = {
-  pickup: 'Store pickup',
-  doorstep: 'Doorstep delivery',
-  'outside-accra': 'Outside Accra',
+  pickup: 'Pickup',
+  doorstep: 'Hostel delivery',
   international: 'International',
 };
 

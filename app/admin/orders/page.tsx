@@ -48,9 +48,8 @@ type TypeFilter = 'all' | OrderType;
 const ORDER_TYPE_CHIPS: { value: TypeFilter; label: string; emptyLabel: string; icon?: string }[] = [
   { value: 'all', label: 'All', emptyLabel: '' },
   { value: 'pos', label: 'POS', emptyLabel: 'POS', icon: 'ri-store-2-line' },
-  { value: 'pickup', label: 'Store pickup', emptyLabel: 'store pickup', icon: 'ri-shopping-bag-line' },
-  { value: 'doorstep', label: 'Doorstep', emptyLabel: 'doorstep', icon: 'ri-truck-line' },
-  { value: 'outside', label: 'Outside Accra', emptyLabel: 'outside Accra', icon: 'ri-map-pin-line' },
+  { value: 'pickup', label: 'Pickup', emptyLabel: 'pickup', icon: 'ri-shopping-bag-line' },
+  { value: 'doorstep', label: 'Hostel delivery', emptyLabel: 'hostel delivery', icon: 'ri-truck-line' },
 ];
 
 /**

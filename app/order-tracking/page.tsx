@@ -56,11 +56,9 @@ const dateTime = (value: string | null) =>
 function deliveryLabel(order: TrackedOrder): string {
   switch (order.shipping_method) {
     case 'pickup':
-      return 'Store pickup';
+      return order.town ? `Pickup, ${order.town}` : 'Campus / Hostel pickup';
     case 'doorstep':
-      return order.town ? `To your door, ${order.town}` : 'To your door';
-    case 'outside-accra':
-      return order.town ? `Bus station, ${order.town}` : 'Bus station';
+      return order.town ? `Hostel delivery, ${order.town}` : 'Hostel delivery';
     case 'international':
       return order.town ? `Sent abroad, ${order.town}` : 'Sent abroad';
     default:

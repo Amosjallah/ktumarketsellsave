@@ -4,31 +4,25 @@ import { buildMetadata } from '@/lib/seo';
 import { BRAND, whatsappHref } from '@/lib/brand';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Delivery & Pickup in Accra and Across Ghana',
+  title: 'Delivery & Pickup on KTU Campus',
   description:
-    'How to get your KTU MARKET order: free pickup on campus, doorstep delivery in Accra, bus station delivery across Ghana, and delivery to other countries.',
+    'How to get your KTU MARKET order: free pickup on campus (Ceremony Ground) or at your hostel, hostel delivery, and delivery to other countries.',
   path: '/shipping',
-  keywords: ['delivery Ghana', 'campus pickup', 'send items outside Accra'],
+  keywords: ['KTU delivery', 'campus pickup', 'hostel delivery', 'Ceremony Ground'],
 });
 
 const WAYS = [
   {
     icon: 'ri-store-2-line',
-    title: 'Store pickup',
+    title: 'Pickup (On Campus or Hostel)',
     cost: 'Free',
-    body: `Collect your order from our shop at ${BRAND.contact.store}. Bring your order number with you.`,
+    body: 'Choose On Campus (Ceremony Ground) or your hostel as your pickup point when checking out.',
   },
   {
     icon: 'ri-home-4-line',
-    title: 'Doorstep delivery in Accra',
+    title: 'Hostel delivery',
     cost: 'We confirm the cost',
-    body: 'A rider brings your order to your door. After you order, we call you with the delivery cost for your area.',
-  },
-  {
-    icon: 'ri-bus-2-line',
-    title: 'Outside Accra',
-    cost: 'We confirm the cost',
-    body: 'We send your order to a bus station near you, such as VIP, OA or STC, and you collect it there.',
+    body: 'A rider brings your order directly to your hostel room or floor. After you order, we call you with the delivery cost.',
   },
   {
     icon: 'ri-flight-takeoff-line',
@@ -45,7 +39,7 @@ export default function ShippingPage() {
         <div className="mx-auto max-w-5xl">
           <h1 className="font-serif text-4xl italic text-brand-ivory sm:text-5xl">Delivery and pickup</h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-brand-cream">
-            Collect your order from our campus pickup point, or have it delivered in Accra, across Ghana or abroad.
+            Collect your order at Ceremony Ground or your hostel, have it delivered right to your hostel, or ship abroad.
           </p>
         </div>
       </header>
