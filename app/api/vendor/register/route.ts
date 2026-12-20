@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { slugifyShop } from '@/lib/vendor-session';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { getSellerWhatsAppChannelUrl, normalizePhoneForWhatsApp } from '@/lib/escrow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,8 @@ export async function POST(request: NextRequest) {
   const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
   const shopName = (typeof body.shopName === 'string' ? body.shopName : '').trim();
-  const phone = typeof body.phone === 'string' ? body.phone.trim() || null : null;
+  const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : '';
+  const phoneDigits = normalizePhoneForWhatsApp(phoneRaw);
   const faculty = typeof body.faculty === 'string' ? body.faculty.trim() || null : null;
   const description = typeof body.description === 'string' ? body.description.trim() || null : null;
 
@@ -32,6 +34,9 @@ export async function POST(request: NextRequest) {
   }
   if (!shopName) {
     return NextResponse.json({ error: 'Enter a shop name.' }, { status: 400 });
+  }
+  if (!phoneDigits || phoneDigits.length < 9) {
+    return NextResponse.json({ error: 'Enter your WhatsApp phone number so we can add you to the Sellers WhatsApp Channel.' }, { status: 400 });
   }
   if (password.length < 8) {
     return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
@@ -44,7 +49,9 @@ export async function POST(request: NextRequest) {
     email_confirm: true,
     user_metadata: {
       full_name: shopName,
-      phone: phone || '',
+      phone: phoneRaw,
+      whatsapp_phone: phoneDigits,
+      whatsapp_channel_pending: true,
       account_type: 'vendor',
     },
   });
@@ -68,7 +75,7 @@ export async function POST(request: NextRequest) {
         email,
         role: 'vendor',
         full_name: shopName,
-        phone,
+        phone: phoneRaw,
       },
       { onConflict: 'id' }
     );
@@ -98,7 +105,7 @@ export async function POST(request: NextRequest) {
       shop_name: shopName,
       slug,
       email,
-      phone,
+      phone: phoneRaw,
       faculty,
       description,
       status: 'approved',
@@ -112,5 +119,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: vendorError?.message || 'Could not create shop.' }, { status: 400 });
   }
 
-  return NextResponse.json({ vendorId: vendor.id, userId }, { status: 201 });
+  const whatsappChannelUrl = await getSellerWhatsAppChannelUrl();
+
+  return NextResponse.json({ vendorId: vendor.id, userId, whatsappChannelUrl }, { status: 201 });
 }

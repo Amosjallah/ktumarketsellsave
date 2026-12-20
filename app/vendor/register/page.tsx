@@ -55,6 +55,9 @@ export default function VendorRegisterPage() {
         document.cookie = `sb-access-token=${data.session.access_token}; path=/; max-age=${60 * 60 * 24 * 7}; SameSite=Lax; Secure`;
         document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax; Secure`;
       }
+      if (json?.whatsappChannelUrl) {
+        window.open(json.whatsappChannelUrl, '_blank', 'noopener,noreferrer');
+      }
       router.push('/vendor');
       router.refresh();
     } catch (err: any) {
@@ -115,8 +118,9 @@ export default function VendorRegisterPage() {
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="phone" className="block text-xs font-bold text-ui-700 mb-1.5">Phone (optional)</label>
-              <input id="phone" value={form.phone} onChange={set('phone')} placeholder="055 000 0000" className={inputClass} />
+              <label htmlFor="phone" className="block text-xs font-bold text-ui-700 mb-1.5">WhatsApp phone number</label>
+              <input id="phone" required value={form.phone} onChange={set('phone')} placeholder="055 000 0000" className={inputClass} />
+              <p className="text-[11px] text-ui-500 mt-1">Used to add you to the KTU MARKET Sellers WhatsApp Channel.</p>
             </div>
             <div>
               <label htmlFor="faculty" className="block text-xs font-bold text-ui-700 mb-1.5">Faculty / area</label>

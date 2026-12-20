@@ -64,16 +64,24 @@ export function isFullyPaid(order: OrderPaymentShape): boolean {
  * A deposit counts: stock is reserved and the order is fulfillable, so these
  * belong with confirmed orders rather than abandoned checkouts.
  */
-export function isConfirmedPayment(paymentStatus: string | null | undefined): boolean {
+export function isConfirmedPayment(
+  paymentStatus: string | null | undefined,
+  paymentMethod?: string | null
+): boolean {
+  const m = String(paymentMethod || '').toLowerCase();
+  if (m === 'pay_on_delivery' || m === 'pay_after_delivery') {
+    return paymentStatus !== 'failed' && paymentStatus !== 'refunded';
+  }
   return paymentStatus === 'paid' || paymentStatus === 'partially_paid';
 }
 
 /**
- * How a saved payment method reads to staff. Zoe Pay is the only online
- * gateway; the older names stay so past orders still read correctly.
+ * How a saved payment method reads to staff.
  */
 export function paymentMethodLabel(method: string | null | undefined): string {
   switch (String(method || '').toLowerCase()) {
+    case 'pay_on_delivery': return 'Payment on delivery';
+    case 'pay_after_delivery': return 'Payment after delivery';
     case 'zoepay': return 'Zoe Pay';
     case 'cash': return 'Cash';
     case 'card': return 'Card (till)';

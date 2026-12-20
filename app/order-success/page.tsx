@@ -179,13 +179,19 @@ function OrderSuccessContent() {
     month: 'long',
     year: 'numeric',
   });
+  const isPayOnDelivery = order.payment_method === 'pay_on_delivery';
+  const isPayAfterDelivery = order.payment_method === 'pay_after_delivery';
+  const isDeliveryPayment = isPayOnDelivery || isPayAfterDelivery;
   const isPaid = order.payment_status === 'paid';
   // A deposit confirms the order too: the shop starts packing and the rest is
   // paid on delivery or online.
   const isPartial = order.payment_status === 'partially_paid';
-  const isConfirmed = isPaid || isPartial;
+  const isConfirmed = isPaid || isPartial || isDeliveryPayment;
   const paidSoFar = Number(order.amount_paid || 0);
   const balanceLeft = outstandingBalance(order);
+  const storeEscrowEntries = Object.values(
+    ((order.metadata?.store_escrow || {}) as Record<string, any>)
+  );
 
   // What happens next depends on how the shopper chose to get the order.
   const method: string = order.shipping_method || '';
@@ -281,6 +287,18 @@ function OrderSuccessContent() {
             ring: 'bg-emerald-50 border-emerald-100',
             iconColor: 'text-emerald-600',
           }
+      : isDeliveryPayment
+        ? {
+            label: isPayAfterDelivery ? 'Payment after delivery' : 'Payment on delivery',
+            title: 'Order Placed!',
+            copy: isPayAfterDelivery
+              ? 'Your order is confirmed. Inspect your items on delivery, pay after delivery, and share each store’s 6-digit code to release their payout.'
+              : 'Your order is confirmed. Pay on delivery and share each store’s 6-digit code with the seller when your items arrive.',
+            icon: 'ri-checkbox-circle-fill',
+            spin: false,
+            ring: 'bg-emerald-50 border-emerald-100',
+            iconColor: 'text-emerald-600',
+          }
         : {
             label: 'Order received',
             title: 'Order Placed',
@@ -347,6 +365,43 @@ function OrderSuccessContent() {
             </div>
 
           </div>
+
+          {storeEscrowEntries.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-100 p-6 mb-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 className="text-lg font-bold text-gray-900">Your Store Delivery Confirmation Codes</h2>
+                <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full">
+                  Keep until delivery
+                </span>
+              </div>
+              <p className="text-sm text-gray-600 mb-4">
+                Give each store&apos;s 6-digit code to the delivery person <strong>only after</strong> you receive their items. Entering the code releases that store&apos;s payment.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {storeEscrowEntries.map((entry: any) => (
+                  <div
+                    key={entry.vendorId}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-900 truncate">{entry.shopName}</p>
+                      <p className="text-xs text-gray-500">
+                        {entry.itemCount} item(s) · GH₵ {Number(entry.amount || 0).toFixed(2)}
+                      </p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <span className="inline-block font-mono text-base font-black tracking-[0.2em] bg-brand-deep text-white px-3 py-1.5 rounded-lg">
+                        {entry.confirmationCode}
+                      </span>
+                      <p className="text-[10px] font-bold uppercase tracking-wider mt-1 text-slate-500">
+                        {entry.payoutStatus === 'released' ? 'Confirmed' : 'Held in system'}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid md:grid-cols-2 gap-6 mb-8">
             <div className="bg-white rounded-2xl shadow-sm ring-1 ring-slate-100 p-6">

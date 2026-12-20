@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import OrderSummary from '@/components/OrderSummary';
 import { useCart } from '@/context/CartContext';
@@ -12,13 +13,7 @@ import {
   parseStorePricingValue,
   resolveCartLineUnitPrice,
 } from '@/lib/pricing';
-import { CHECKOUT_SETTINGS_KEY, parseCheckoutSettings } from '@/lib/checkout-settings';
-import {
-  amountDueAtCheckout,
-  formatGhs,
-  roundMoney,
-  type PaymentPlan,
-} from '@/lib/payments';
+import { formatGhs } from '@/lib/payments';
 import {
   computeCouponDiscount,
   readStoredCoupon,
@@ -31,6 +26,7 @@ import './checkout.css';
 
 type DeliveryMethod = 'pickup' | 'doorstep' | 'international';
 type PickupPoint = 'campus' | 'hostel';
+type CheckoutPaymentMethod = 'pay_on_delivery' | 'pay_after_delivery';
 type FieldKey =
   | 'hostelName'
   | 'hostelLocation'
@@ -159,25 +155,8 @@ function Field({
   );
 }
 
-/**
- * Whether the owner currently lets shoppers pay half at checkout.
- * A failed or missing read counts as off, so every order is paid in full.
- */
-async function readHalfPaymentEnabled(): Promise<boolean> {
-  try {
-    const { data, error } = await supabase
-      .from('site_settings')
-      .select('value')
-      .eq('key', CHECKOUT_SETTINGS_KEY)
-      .maybeSingle();
-    if (error) return false;
-    return parseCheckoutSettings(data?.value).half_payment_enabled;
-  } catch {
-    return false;
-  }
-}
-
 export default function CheckoutPage() {
+  const router = useRouter();
   const { cart, clearCart } = useCart();
   const { mk, affiliate, commissionPct } = useAffiliate();
   const { getToken } = useRecaptcha();
@@ -208,12 +187,7 @@ export default function CheckoutPage() {
 
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('pickup');
   const [pickupPoint, setPickupPoint] = useState<PickupPoint>('campus');
-  const [paymentPlan, setPaymentPlan] = useState<PaymentPlan>('full');
-  // Off until the owner's setting says otherwise, so the choice never shows
-  // (and nobody pays half) while the setting is loading or cannot be read.
-  const [halfPaymentEnabled, setHalfPaymentEnabled] = useState(false);
-  // The plan actually used: paying half only counts while the owner allows it.
-  const activePlan: PaymentPlan = halfPaymentEnabled ? paymentPlan : 'full';
+  const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>('pay_on_delivery');
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
   const alertRef = useRef<HTMLDivElement>(null);
@@ -321,14 +295,6 @@ export default function CheckoutPage() {
       }
     }
     checkUser();
-
-    let cancelled = false;
-    readHalfPaymentEnabled().then((enabled) => {
-      if (!cancelled) setHalfPaymentEnabled(enabled);
-    });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   // Totals. Delivery is quoted by staff after the order, so nothing is charged for it here.
@@ -340,10 +306,6 @@ export default function CheckoutPage() {
     : null;
   const couponDiscount = couponMath?.ok ? couponMath.discount : 0;
   const total = Math.max(0, subtotal + shippingCost + tax - couponDiscount);
-  const dueNow = amountDueAtCheckout(total, activePlan);
-  const balanceAfterDeposit = roundMoney(total - dueNow);
-  const halfNow = amountDueAtCheckout(total, 'half');
-  const halfLater = roundMoney(total - halfNow);
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const setField = (key: keyof typeof shippingData, value: string) => {
@@ -422,40 +384,20 @@ export default function CheckoutPage() {
     });
   };
 
-  /**
-   * The owner switched "pay half" off while this shopper had it chosen. Stop,
-   * show the full amount and let them confirm, rather than charging double
-   * what they expected.
-   */
-  const refuseHalfPayment = (orderTotal: number) => {
-    setHalfPaymentEnabled(false);
-    setPaymentPlan('full');
-    pendingOrderRef.current = null;
-    showSubmitError(
-      `Paying half is not available right now. Your order total is ${formatGhs(orderTotal)}. Please check the amount and place your order again.`
-    );
-    setIsLoading(false);
-  };
-
-  const startPayment = async (orderNumber: string) => {
-    const paymentRes = await fetch('/api/payment/zoepay', {
+  const finalizeEscrowOrder = async (orderNumber: string) => {
+    const res = await fetch('/api/storefront/init-escrow', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orderId: orderNumber,
-        customerEmail: shippingAddressForOrder.email,
-      }),
+      body: JSON.stringify({ orderNumber }),
     });
-    const paymentResult = await paymentRes.json().catch(() => null);
-
-    if (!paymentResult?.success || !paymentResult.url) {
-      throw new Error(paymentResult?.message || 'The payment page did not open.');
+    const result = await res.json().catch(() => null);
+    if (!res.ok || !result?.ok) {
+      throw new Error(result?.error || 'Could not generate your store confirmation codes.');
     }
 
-    // The order is saved and the shopper is leaving for the payment page.
     pendingOrderRef.current = null;
     clearCart();
-    window.location.href = paymentResult.url;
+    router.push(`/order-success?order=${encodeURIComponent(orderNumber)}`);
   };
 
   const handlePlaceOrder = async () => {
@@ -463,7 +405,7 @@ export default function CheckoutPage() {
     setSubmitError(null);
 
     if (cart.length === 0) {
-      showSubmitError('Your cart is empty. Add something to your cart before you pay.');
+      showSubmitError('Your cart is empty. Add something to your cart before placing an order.');
       return;
     }
 
@@ -492,7 +434,7 @@ export default function CheckoutPage() {
       lines: cart.map((item) => [item.id, item.variant || '', item.quantity, item.price]),
       address: shippingAddressForOrder,
       deliveryMethod,
-      paymentPlan: activePlan,
+      paymentMethod,
       coupon: appliedCoupon?.code || '',
       affiliate: affiliate?.code || '',
     });
@@ -501,12 +443,6 @@ export default function CheckoutPage() {
 
     try {
       if (pendingOrderRef.current?.signature === signature) {
-        // Retrying a saved order. If it was a half payment, the owner may have
-        // switched that off since; the payment route would then charge it all.
-        if (activePlan === 'half' && !(await readHalfPaymentEnabled())) {
-          refuseHalfPayment(total);
-          return;
-        }
         orderNumber = pendingOrderRef.current.orderNumber;
       } else {
         orderNumber = `ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -538,16 +474,12 @@ export default function CheckoutPage() {
 
         const uniqueIds = [...new Set(resolvedLines.map((l) => l.productId))];
 
-        // Both settings are read again here: the owner may have changed sale
-        // mode or switched "pay half" off while the shopper was on the page.
-        const [{ data: pricingRow }, halfAllowedNow] = await Promise.all([
-          supabase
-            .from('site_settings')
-            .select('value')
-            .eq('key', 'store_pricing')
-            .maybeSingle(),
-          readHalfPaymentEnabled(),
-        ]);
+        // Read sale pricing again in case store_pricing changed while shopper was on the page.
+        const { data: pricingRow } = await supabase
+          .from('site_settings')
+          .select('value')
+          .eq('key', 'store_pricing')
+          .maybeSingle();
         const salesActive = parseStorePricingValue(pricingRow?.value).sales_active;
 
         const { data: productsFull, error: productsFullError } =
@@ -604,16 +536,6 @@ export default function CheckoutPage() {
         const checkoutDiscount = liveDiscount?.ok ? liveDiscount.discount : 0;
         const checkoutTotal = Math.max(0, checkoutSubtotal + shippingCost + tax - checkoutDiscount);
 
-        if (activePlan === 'half' && !halfAllowedNow) {
-          refuseHalfPayment(checkoutTotal);
-          return;
-        }
-        // Half only when the shopper chose it and the owner still allows it.
-        const checkoutPlan: PaymentPlan = activePlan === 'half' && halfAllowedNow ? 'half' : 'full';
-        // Charged for this attempt. The payment routes verify against
-        // metadata.payable_now, so the deposit must be recorded there.
-        const checkoutPayableNow = amountDueAtCheckout(checkoutTotal, checkoutPlan);
-
         // 1. Create the order (totals from DB-resolved prices)
         const { data: order, error: orderError } = await supabase
           .from('orders')
@@ -633,8 +555,8 @@ export default function CheckoutPage() {
               total: checkoutTotal,
               coupon_code: liveDiscount?.ok && liveCoupon ? liveCoupon.code : null,
               shipping_method: deliveryMethod,
-              payment_method: 'zoepay',
-              payment_plan: checkoutPlan,
+              payment_method: paymentMethod,
+              payment_plan: 'full',
               shipping_address: shippingAddressForOrder,
               billing_address: shippingAddressForOrder,
               metadata: {
@@ -642,7 +564,7 @@ export default function CheckoutPage() {
                 first_name: shippingAddressForOrder.firstName,
                 last_name: shippingAddressForOrder.lastName,
                 tracking_number: trackingNumber,
-                payable_now: checkoutPayableNow,
+                payable_now: checkoutTotal,
                 ...(affiliate?.code
                   ? {
                       affiliate: {
@@ -732,15 +654,14 @@ export default function CheckoutPage() {
       return;
     }
 
-    // 3. Hand over to the payment page (a payment link reminder is sent
-    // automatically after 15 minutes if the order is still unpaid).
+    // 3. Generate per-store confirmation codes and notify sellers + buyer.
     try {
-      await startPayment(orderNumber);
-    } catch (paymentErr: any) {
-      console.error('Payment error:', paymentErr);
-      const reason = typeof paymentErr?.message === 'string' ? paymentErr.message : '';
+      await finalizeEscrowOrder(orderNumber);
+    } catch (escrowErr: any) {
+      console.error('Escrow init error:', escrowErr);
+      const reason = typeof escrowErr?.message === 'string' ? escrowErr.message : '';
       showSubmitError(
-        `We could not open the payment page. ${reason} Your details are saved, so tap Pay to try again.`.replace(/\s+/g, ' ')
+        `Your order was saved, but we could not finish setting up confirmation codes. ${reason} Tap Place Order to retry.`.replace(/\s+/g, ' ')
       );
       setIsLoading(false);
     }
@@ -778,20 +699,18 @@ export default function CheckoutPage() {
       couponCode={appliedCoupon?.code}
       deliveryLabel={isPickup ? 'Free' : 'We will confirm'}
       deliveryQuotedLater={!isPickup}
-      dueNow={dueNow}
-      balanceDue={balanceAfterDeposit}
     />
   );
 
   const payLabel = isLoading ? (
     <>
       <span className="co-spinner" aria-hidden="true" />
-      Opening payment page
+      Placing your order
     </>
   ) : (
     <>
-      <i className="ri-lock-2-line text-lg" aria-hidden="true" />
-      <span className="co-tabular">Pay {formatGhs(dueNow)}</span>
+      <i className="ri-shield-check-line text-lg" aria-hidden="true" />
+      <span className="co-tabular">Place Order — {formatGhs(total)}</span>
     </>
   );
 
@@ -1126,50 +1045,32 @@ export default function CheckoutPage() {
             {/* ── Payment ──────────────────────────────────── */}
             <section aria-labelledby="co-payment-heading" className="mt-10 border-t border-[#e6dfcf] pt-8">
               <h2 id="co-payment-heading" className="text-xl font-semibold text-[#0F172A]">
-                Payment
+                Payment method
               </h2>
-
-              {/* Shown only while the owner has "pay half at checkout" switched on. */}
-              {halfPaymentEnabled && (
-                <div className="co-reveal">
-                  <h3 id="co-plan-heading" className="mt-5 text-base font-semibold text-[#0F172A]">
-                    How much do you want to pay now?
-                  </h3>
-                  <div role="radiogroup" aria-labelledby="co-plan-heading" className="mt-3 space-y-3">
-                    <Option
-                      name="paymentPlan"
-                      value="full"
-                      checked={paymentPlan === 'full'}
-                      onSelect={() => setPaymentPlan('full')}
-                      title="Pay in full"
-                      detail="Nothing left to pay later."
-                      aside={formatGhs(total)}
-                    />
-                    <Option
-                      name="paymentPlan"
-                      value="half"
-                      checked={paymentPlan === 'half'}
-                      onSelect={() => setPaymentPlan('half')}
-                      title="Pay half now"
-                      detail={`Pay the other ${formatGhs(halfLater)} on delivery, or online any time.`}
-                      aside={formatGhs(halfNow)}
-                    />
-                  </div>
-                  {paymentPlan === 'half' && (
-                    <p className="co-reveal mt-3 text-sm leading-relaxed text-[#5f5b58]">
-                      Your items are reserved as soon as you pay. To pay the balance online, open the{' '}
-                      <Link href="/pay" className="co-link">Pay Balance</Link>{' '}
-                      page and enter your order number.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <h3 className={`${halfPaymentEnabled ? 'mt-8' : 'mt-5'} text-base font-semibold text-[#0F172A]`}>How you pay</h3>
-              <p className="mt-2 text-[0.9375rem] leading-relaxed text-[#5f5b58]">
-                You pay on Zoe Pay&apos;s secure page with Mobile Money (MTN, Telecel or AirtelTigo) or a
-                Visa or Mastercard. Zoe Pay adds its small processing fee there.
+              <p className="mt-1.5 text-sm text-[#5f5b58]">
+                Every store you buy from gets its own 6-digit confirmation code. Payment is held in the system and released to each seller only after they enter your code upon delivery.
               </p>
+
+              <div role="radiogroup" aria-labelledby="co-payment-heading" className="mt-4 space-y-3">
+                <Option
+                  name="paymentMethod"
+                  value="pay_on_delivery"
+                  checked={paymentMethod === 'pay_on_delivery'}
+                  onSelect={() => setPaymentMethod('pay_on_delivery')}
+                  title="Payment on delivery"
+                  detail="Pay cash or Mobile Money when your item arrives or at pickup. Give the seller your store confirmation code once you receive it."
+                  aside={formatGhs(total)}
+                />
+                <Option
+                  name="paymentMethod"
+                  value="pay_after_delivery"
+                  checked={paymentMethod === 'pay_after_delivery'}
+                  onSelect={() => setPaymentMethod('pay_after_delivery')}
+                  title="Payment after delivery"
+                  detail="Inspect your order upon delivery first, then make payment after delivery and share your confirmation code to release the seller's payout."
+                  aside={formatGhs(total)}
+                />
+              </div>
             </section>
 
             {/* ── Pay ──────────────────────────────────────── */}

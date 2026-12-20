@@ -234,17 +234,45 @@ export async function sendSMS({
 }
 
 export async function sendOrderConfirmation(order: any) {
-    const { id, email, phone: orderPhone, shipping_address, total, created_at, order_number, metadata } = order;
+    const { id, email, phone: orderPhone, shipping_address, total, created_at, order_number, metadata, payment_method } = order;
 
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+    const isPayOnDelivery = payment_method === 'pay_on_delivery';
+    const isPayAfterDelivery = payment_method === 'pay_after_delivery';
+    const isDeliveryPayment = isPayOnDelivery || isPayAfterDelivery;
 
     // Half-payment orders: tell the customer what they paid and what is left,
     // otherwise "Order Confirmed" reads as if nothing more is owed.
     const orderTotal = Number(total) || 0;
     const amountPaid = Number(order.amount_paid) || 0;
     const balanceDue = Math.max(orderTotal - amountPaid, 0);
-    const hasBalance = balanceDue > 0.005;
+    const hasBalance = !isDeliveryPayment && balanceDue > 0.005;
     const balanceUrl = `${baseUrl}/pay`;
+
+    const escrowEntries = Object.values((metadata?.store_escrow || {}) as Record<string, any>);
+    const codesEmailHtml = escrowEntries.length > 0 ? `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f7fc;border:1px solid #dbe4f3;border-radius:12px;margin:20px 0;">
+  <tr><td style="padding:18px;">
+    <p style="margin:0 0 6px;color:#0B2D71;font-size:14px;font-weight:700;">Delivery Confirmation Codes</p>
+    <p style="margin:0 0 12px;color:#334155;font-size:13px;line-height:1.5;">
+      Share each store&apos;s code ONLY when their items arrive. Payment is released to that store once your code is entered.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+      ${escrowEntries.map((entry: any) => `
+      <tr>
+        <td style="padding:8px 0;border-top:1px solid #dbe4f3;color:#0F172A;font-size:13px;font-weight:600;">${escapeHtml(String(entry.shopName || 'Store'))}</td>
+        <td style="padding:8px 8px;border-top:1px solid #dbe4f3;color:#475569;font-size:13px;text-align:right;">GH₵${Number(entry.amount || 0).toFixed(2)}</td>
+        <td style="padding:8px 0;border-top:1px solid #dbe4f3;text-align:right;">
+          <span style="display:inline-block;background:#0B2D71;color:#ffffff;font-family:monospace;font-size:14px;font-weight:700;letter-spacing:2px;padding:4px 10px;border-radius:6px;">${escapeHtml(String(entry.confirmationCode || ''))}</span>
+        </td>
+      </tr>`).join('')}
+    </table>
+  </td></tr>
+</table>` : '';
+    const codesSms = escrowEntries.length > 0
+        ? ` Codes: ${escrowEntries.map((e: any) => `${e.shopName}: ${e.confirmationCode}`).join('; ')}.`
+        : '';
 
     // Build customer name from available sources
     const getName = () => {
@@ -310,9 +338,13 @@ export async function sendOrderConfirmation(order: any) {
   ${emailInfoRow('Order Date', new Date(created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}
   ${trackingNumber ? emailInfoRow('Tracking', trackingNumber) : ''}
   ${emailInfoRow('Total', `GH₵${orderTotal.toFixed(2)}`)}
+  ${isPayOnDelivery ? emailInfoRow('Payment Method', 'Payment on delivery') : ''}
+  ${isPayAfterDelivery ? emailInfoRow('Payment Method', 'Payment after delivery') : ''}
   ${hasBalance ? emailInfoRow('Paid now', `GH₵${amountPaid.toFixed(2)}`) : ''}
   ${hasBalance ? emailInfoRow('Balance due', `<span style="color:#b45309;font-weight:700;">GH₵${balanceDue.toFixed(2)}</span>`) : ''}
 </table>
+
+${codesEmailHtml}
 
 ${emailShippingNotes(shippingNotes)}
 
@@ -374,8 +406,8 @@ ${emailButton('View Order in Admin', `${baseUrl}/admin/orders/${id}`)}
             ? ` Balance of GH₵${balanceDue.toFixed(2)} due on delivery or pay online: ${balanceUrl}.`
             : '';
         const smsMessage = trackingNumber
-            ? `Hi ${name}, your order #${order_number || id} is confirmed! Tracking: ${trackingNumber}. Track here: ${trackingUrl}${balanceSms}${shippingNotesSms}`
-            : `Hi ${name}, your order #${order_number || id} at ${BRAND.name} is confirmed! Track here: ${trackingUrl}${balanceSms}${shippingNotesSms}`;
+            ? `Hi ${name}, your order #${order_number || id} is confirmed! Tracking: ${trackingNumber}.${codesSms} Track here: ${trackingUrl}${balanceSms}${shippingNotesSms}`
+            : `Hi ${name}, your order #${order_number || id} at ${BRAND.name} is confirmed!${codesSms} Track here: ${trackingUrl}${balanceSms}${shippingNotesSms}`;
 
         await sendSMS({
             to: phone,

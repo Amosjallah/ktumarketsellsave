@@ -12,6 +12,7 @@ interface Order {
   status: string;
   total: number;
   confirmed: boolean;
+  storeEscrow: any[];
   items: {
     id: string;
     name: string;
@@ -52,6 +53,7 @@ export default function OrderHistory() {
             status: order.status,
             total: order.total,
             confirmed: Boolean(order.customer_confirmed_at),
+            storeEscrow: Object.values((order.metadata?.store_escrow || {}) as Record<string, any>),
             items: order.order_items.map((item: any) => ({
               id: item.id,
               name: item.product_name,
@@ -199,6 +201,35 @@ export default function OrderHistory() {
                   </div>
                 ))}
               </div>
+
+              {order.storeEscrow && order.storeEscrow.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
+                    Store Delivery Confirmation Codes
+                  </p>
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {order.storeEscrow.map((entry: any) => (
+                      <div
+                        key={entry.vendorId}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-gray-900 truncate">{entry.shopName}</p>
+                          <p className="text-[11px] text-gray-500">GH₵{Number(entry.amount || 0).toFixed(2)}</p>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <span className="inline-block font-mono text-xs font-black tracking-widest bg-brand-deep text-white px-2.5 py-1 rounded-md">
+                            {entry.confirmationCode}
+                          </span>
+                          <p className="text-[10px] font-semibold text-gray-500 mt-0.5">
+                            {entry.payoutStatus === 'released' ? 'Confirmed' : 'Held'}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-4 border-t border-gray-200">
                 <Link

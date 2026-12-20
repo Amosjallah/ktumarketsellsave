@@ -848,11 +848,21 @@ CREATE TABLE IF NOT EXISTS public.vendor_orders (
   status vendor_order_status NOT NULL DEFAULT 'pending'::vendor_order_status,
   subtotal numeric NOT NULL DEFAULT 0,
   item_count integer NOT NULL DEFAULT 0,
+  confirmation_code text,
+  delivery_confirmed_at timestamptz,
+  payout_status text NOT NULL DEFAULT 'held' CHECK (payout_status IN ('held', 'released')),
+  payout_released_at timestamptz,
   fulfilled_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (order_id, vendor_id)
 );
+
+ALTER TABLE public.vendor_orders
+  ADD COLUMN IF NOT EXISTS confirmation_code text,
+  ADD COLUMN IF NOT EXISTS delivery_confirmed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS payout_status text NOT NULL DEFAULT 'held',
+  ADD COLUMN IF NOT EXISTS payout_released_at timestamptz;
 
 -- Customer "order received" confirmation
 ALTER TABLE public.orders
@@ -1407,12 +1417,20 @@ BEGIN
     UPDATE order_items SET vendor_id = v_vendor WHERE id = NEW.id;
   END IF;
 
-  INSERT INTO public.vendor_orders (order_id, vendor_id, subtotal, item_count)
-  VALUES (NEW.order_id, v_vendor, COALESCE(NEW.total_price, 0), COALESCE(NEW.quantity, 0))
+  INSERT INTO public.vendor_orders (order_id, vendor_id, subtotal, item_count, confirmation_code, payout_status)
+  VALUES (
+    NEW.order_id,
+    v_vendor,
+    COALESCE(NEW.total_price, 0),
+    COALESCE(NEW.quantity, 0),
+    lpad((floor(random() * 900000) + 100000)::int::text, 6, '0'),
+    'held'
+  )
   ON CONFLICT (order_id, vendor_id) DO UPDATE
-    SET subtotal   = vendor_orders.subtotal + COALESCE(EXCLUDED.subtotal, 0),
-        item_count = vendor_orders.item_count + COALESCE(EXCLUDED.item_count, 0),
-        updated_at = now();
+    SET subtotal          = vendor_orders.subtotal + COALESCE(EXCLUDED.subtotal, 0),
+        item_count        = vendor_orders.item_count + COALESCE(EXCLUDED.item_count, 0),
+        confirmation_code = COALESCE(vendor_orders.confirmation_code, EXCLUDED.confirmation_code),
+        updated_at        = now();
 
   RETURN NEW;
 END;
@@ -1930,6 +1948,7 @@ INSERT INTO public.site_settings (key, value, category) VALUES
   ('contact_info', '{"email":"","phone":"","address":""}'::jsonb, 'contact'),
   ('social_links', '{"facebook":"","instagram":"","twitter":"","tiktok":"","snapchat":"","youtube":""}'::jsonb, 'social'),
   ('branding_colors', '{"primary_color":"#0B2D71","secondary_color":"#F4F7FC"}'::jsonb, 'branding'),
+  ('seller_whatsapp_channel', '{"url":""}'::jsonb, 'marketplace'),
   ('affiliate', jsonb_build_object(
     'enabled', true,
     'default_commission_pct', 10,
