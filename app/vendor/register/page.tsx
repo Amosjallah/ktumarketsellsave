@@ -18,10 +18,12 @@ const FACULTIES = [
 export default function VendorRegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({
+    ownerName: '',
     shopName: '',
     email: '',
     password: '',
     phone: '',
+    whatsappPhone: '',
     faculty: FACULTIES[0],
     description: '',
   });
@@ -100,9 +102,15 @@ export default function VendorRegisterPage() {
             </div>
           )}
 
-          <div>
-            <label htmlFor="shopName" className="block text-xs font-bold text-ui-700 mb-1.5">Shop name</label>
-            <input id="shopName" required value={form.shopName} onChange={set('shopName')} placeholder="e.g. Kwame's Textbooks" className={inputClass} />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="ownerName" className="block text-xs font-bold text-ui-700 mb-1.5">Your full name</label>
+              <input id="ownerName" required value={form.ownerName} onChange={set('ownerName')} placeholder="e.g. Kwame Mensah" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="shopName" className="block text-xs font-bold text-ui-700 mb-1.5">Shop name</label>
+              <input id="shopName" required value={form.shopName} onChange={set('shopName')} placeholder="e.g. Kwame's Textbooks" className={inputClass} />
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
@@ -118,16 +126,22 @@ export default function VendorRegisterPage() {
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="phone" className="block text-xs font-bold text-ui-700 mb-1.5">WhatsApp phone number</label>
+              <label htmlFor="phone" className="block text-xs font-bold text-ui-700 mb-1.5">Phone / MoMo number</label>
               <input id="phone" required value={form.phone} onChange={set('phone')} placeholder="055 000 0000" className={inputClass} />
-              <p className="text-[11px] text-ui-500 mt-1">Used to add you to the KTU MARKET Sellers WhatsApp Channel.</p>
+              <p className="text-[11px] text-ui-500 mt-1">For calls and Mobile Money payouts when orders are confirmed.</p>
             </div>
             <div>
-              <label htmlFor="faculty" className="block text-xs font-bold text-ui-700 mb-1.5">Faculty / area</label>
-              <select id="faculty" value={form.faculty} onChange={set('faculty')} className={inputClass}>
-                {FACULTIES.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
+              <label htmlFor="whatsappPhone" className="block text-xs font-bold text-ui-700 mb-1.5">WhatsApp number</label>
+              <input id="whatsappPhone" required value={form.whatsappPhone} onChange={set('whatsappPhone')} placeholder="055 000 0000" className={inputClass} />
+              <p className="text-[11px] text-ui-500 mt-1">You will be added straight to the Sellers WhatsApp Channel.</p>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="faculty" className="block text-xs font-bold text-ui-700 mb-1.5">Faculty / area</label>
+            <select id="faculty" value={form.faculty} onChange={set('faculty')} className={inputClass}>
+              {FACULTIES.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
           </div>
 
           <div>

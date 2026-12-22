@@ -23,12 +23,18 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   const email = (typeof body.email === 'string' ? body.email : '').trim().toLowerCase();
   const password = typeof body.password === 'string' ? body.password : '';
+  const ownerName = (typeof body.ownerName === 'string' ? body.ownerName : '').trim();
   const shopName = (typeof body.shopName === 'string' ? body.shopName : '').trim();
   const phoneRaw = typeof body.phone === 'string' ? body.phone.trim() : '';
   const phoneDigits = normalizePhoneForWhatsApp(phoneRaw);
+  const whatsappRaw = typeof body.whatsappPhone === 'string' ? body.whatsappPhone.trim() : '';
+  const whatsappDigits = normalizePhoneForWhatsApp(whatsappRaw);
   const faculty = typeof body.faculty === 'string' ? body.faculty.trim() || null : null;
   const description = typeof body.description === 'string' ? body.description.trim() || null : null;
 
+  if (!ownerName) {
+    return NextResponse.json({ error: 'Enter your full name.' }, { status: 400 });
+  }
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 });
   }
@@ -36,7 +42,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Enter a shop name.' }, { status: 400 });
   }
   if (!phoneDigits || phoneDigits.length < 9) {
-    return NextResponse.json({ error: 'Enter your WhatsApp phone number so we can add you to the Sellers WhatsApp Channel.' }, { status: 400 });
+    return NextResponse.json({ error: 'Enter your phone / MoMo number for calls and order payouts.' }, { status: 400 });
+  }
+  if (!whatsappDigits || whatsappDigits.length < 9) {
+    return NextResponse.json({ error: 'Enter your WhatsApp number so we can add you to the Sellers WhatsApp Channel.' }, { status: 400 });
   }
   if (password.length < 8) {
     return NextResponse.json({ error: 'Password must be at least 8 characters.' }, { status: 400 });
@@ -48,9 +57,11 @@ export async function POST(request: NextRequest) {
     password,
     email_confirm: true,
     user_metadata: {
-      full_name: shopName,
+      full_name: ownerName,
+      shop_name: shopName,
       phone: phoneRaw,
-      whatsapp_phone: phoneDigits,
+      momo_number: phoneRaw,
+      whatsapp_phone: whatsappDigits,
       whatsapp_channel_pending: true,
       account_type: 'vendor',
     },
@@ -74,7 +85,7 @@ export async function POST(request: NextRequest) {
         id: userId,
         email,
         role: 'vendor',
-        full_name: shopName,
+        full_name: ownerName,
         phone: phoneRaw,
       },
       { onConflict: 'id' }
