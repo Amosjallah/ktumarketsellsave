@@ -23,7 +23,7 @@ export const BRAND = {
     const env = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '');
     return env && !env.includes('localhost') ? env : 'https://ktumarket.com';
   })(),
-  foundedYear: 2017,
+  foundedYear: 2026,
   skuPrefix: 'KTU',
   smsSenderId: 'KTUMarket',
   currency: 'GHS',

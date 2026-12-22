@@ -25,9 +25,9 @@ const NAV_LINKS = [
 
 const RAIL_ITEMS = [
   { icon: 'ri-map-pin-2-line', text: 'KTU Campus, Ghana' },
-  { icon: 'ri-truck-line', text: 'Pickup & Delivery Nationwide' },
+  { icon: 'ri-truck-line', text: 'Pickup & Delivery Campuswide' },
   { icon: 'ri-store-2-line', text: 'Retail + Wholesale' },
-  { icon: 'ri-award-line', text: 'Trusted Since 2017' },
+  { icon: 'ri-award-line', text: 'Trusted Since 2026' },
 ];
 
 export default function Header() {
