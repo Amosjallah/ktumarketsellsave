@@ -32,8 +32,6 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: 'Dashboard', icon: 'ri-home-5-line', path: '/vendor', exact: true },
       { title: 'Orders', icon: 'ri-shopping-bag-3-line', path: '/vendor/orders' },
-      { title: 'Payments due', icon: 'ri-bank-card-line', path: '/vendor/payments-due' },
-      { title: 'Preorders', icon: 'ri-time-line', path: '/vendor/preorders' },
       { title: 'Buy SMS', icon: 'ri-chat-3-line', path: '/vendor/buy-sms' },
     ],
   },
