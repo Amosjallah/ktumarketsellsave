@@ -70,7 +70,7 @@ export default function Footer() {
             />
             <p className="text-brand-gold text-sm leading-relaxed max-w-xs">{siteTagline}</p>
             <p className="text-[11px] font-black tracking-[0.35em] uppercase text-brand-gold/80">
-              Est. {BRAND.foundedYear} · Adenta, Ghana
+              Est. {BRAND.foundedYear} · Koforidua, Ghana
             </p>
             <div className="space-y-2 text-sm text-brand-cream/80">
               <a href={`tel:${BRAND.contact.phoneTel}`} className="flex items-center gap-2 hover:text-brand-ivory">

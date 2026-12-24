@@ -170,7 +170,7 @@ export function organizationJsonLd() {
     address: {
       '@type': 'PostalAddress',
       streetAddress: BRAND.contact.store,
-      addressLocality: 'Adenta',
+      addressLocality: 'Koforidua',
       addressRegion: 'Greater Accra',
       addressCountry: 'GH',
     },
@@ -201,7 +201,7 @@ export function localBusinessJsonLd() {
     address: {
       '@type': 'PostalAddress',
       streetAddress: BRAND.contact.store,
-      addressLocality: 'Adenta',
+      addressLocality: 'Koforidua',
       addressRegion: 'Greater Accra',
       addressCountry: 'GH',
     },
